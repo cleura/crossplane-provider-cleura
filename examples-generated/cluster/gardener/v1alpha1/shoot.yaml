@@ -1,0 +1,48 @@
+apiVersion: gardener.cleura.crossplane.io/v1alpha1
+kind: Shoot
+metadata:
+  annotations:
+    meta.upbound.io/example-id: gardener/v1alpha1/shoot
+  labels:
+    testing.upbound.io/example-name: example
+  name: example
+spec:
+  forProvider:
+    allowedCidrs:
+    - 192.168.0.0/16
+    enableHaControlPlane: true
+    hibernationSchedules:
+    - end: 0 8 * * 1-5
+      start: 0 20 * * 1-5
+    kubernetesVersion: 1.35.8
+    maintenance:
+      autoUpdate:
+        kubernetesVersion: true
+        machineImageVersion: true
+      timeWindow:
+        begin: 020000+0000
+        end: 060000+0000
+    networking:
+      ciliumProviderConfig:
+        hubbleEnabled: true
+        tunnel: geneve
+      type: cilium
+    shootProvider:
+      infrastructureConfig:
+        floatingPoolName: ext-net
+      loadBalancerProvider: amphora
+      workers:
+      - labels:
+        - key: workload
+          value: general
+        machine:
+          imageName: gardenlinux
+          imageVersion: 1877.24.0
+          type: b.2c4gb
+        maxSurge: 1
+        maximum: 4
+        minimum: 2
+        name: default
+        volumeSize: 50Gi
+        zones:
+        - nova

@@ -1,0 +1,309 @@
+name: cleura/cleura
+resources:
+    cleura_gardener_shoot:
+        subCategory: Gardener
+        description: Manages a Gardener-based managed Kubernetes cluster ("shoot") on Cleura Cloud, including its worker groups, networking (Calico/Cilium), maintenance window, and hibernation schedules.
+        name: cleura_gardener_shoot
+        title: cleura_gardener_shoot Resource - cleura
+        examples:
+            - name: example
+              manifest: |-
+                {
+                  "allowed_cidrs": [
+                    "192.168.0.0/16"
+                  ],
+                  "enable_ha_control_plane": true,
+                  "hibernation_schedules": [
+                    {
+                      "end": "0 8 * * 1-5",
+                      "start": "0 20 * * 1-5"
+                    }
+                  ],
+                  "kubernetes_version": "1.35.8",
+                  "maintenance": {
+                    "auto_update": {
+                      "kubernetes_version": true,
+                      "machine_image_version": true
+                    },
+                    "time_window": {
+                      "begin": "020000+0000",
+                      "end": "060000+0000"
+                    }
+                  },
+                  "name": "example-cluster",
+                  "networking": {
+                    "cilium_provider_config": {
+                      "hubble_enabled": true,
+                      "tunnel": "geneve"
+                    },
+                    "type": "cilium"
+                  },
+                  "shoot_provider": {
+                    "infrastructure_config": {
+                      "floating_pool_name": "ext-net"
+                    },
+                    "load_balancer_provider": "amphora",
+                    "workers": [
+                      {
+                        "labels": [
+                          {
+                            "key": "workload",
+                            "value": "general"
+                          }
+                        ],
+                        "machine": {
+                          "image_name": "gardenlinux",
+                          "image_version": "1877.24.0",
+                          "type": "b.2c4gb"
+                        },
+                        "max_surge": 1,
+                        "maximum": 4,
+                        "minimum": 2,
+                        "name": "default",
+                        "volume_size": "50Gi",
+                        "zones": [
+                          "nova"
+                        ]
+                      }
+                    ]
+                  }
+                }
+            - name: tenant
+              manifest: |-
+                {
+                  "kubernetes_version": "1.35.8",
+                  "name": "acme",
+                  "project_id": "${cleura_openstack_project.tenant.id}"
+                }
+              references:
+                project_id: cleura_openstack_project.tenant.id
+              dependencies:
+                cleura_gardener_shoot_kubeconfig.tenant: |-
+                    {
+                      "expiration_seconds": 3600,
+                      "project_id": "${cleura_gardener_shoot.tenant.project_id}",
+                      "shoot_name": "${cleura_gardener_shoot.tenant.name}"
+                    }
+                cleura_openstack_project.tenant: |-
+                    {
+                      "description": "Project for the ACME tenant",
+                      "name": "tenant-acme"
+                    }
+        argumentDocs:
+            allowed_cidrs: '(List of String) List of CIDR blocks permitted to reach the cluster''s Kubernetes API server. Optional and Computed: if omitted, the API''s current allowlist is read back into state. Applied in place (no replacement).'
+            annotations: '(Attributes List) Optional and Computed list of Kubernetes node annotations (key/value) applied to the group. Managed exclusively by Terraform: omitting the block clears all annotations server-side. Applied in place. (see below for nested schema)'
+            auto_update: (Attributes) Optional and Computed. Controls whether Gardener automatically applies patch updates during the maintenance window. (see below for nested schema)
+            begin: (String) Required. Window start as HHMMSS+ZZZZ — six-digit 24-hour time plus a four-digit UTC offset, e.g. "020000+0000" (02:00:00 UTC). This format differs from the cron used by hibernation_schedules.
+            calico: or cilium) is set only at creation. Switching between them (in either direction) recreates the cluster.
+            cilium_provider_config: (Attributes) Optional and Computed Cilium CNI tuning. Only valid when networking.type = "cilium" (rejected at plan time otherwise). Applied in place. (see below for nested schema)
+            cloud_profile_name: (String) Read-only (Computed). Name of the Gardener CloudProfile the cluster was created against; assigned by the API and written back to state.
+            debug: (Boolean) Bool, Optional and Computed. Enables Cilium debug logging.
+            effect: (String) Required. Taint effect; one of "NoSchedule", "NoExecute", or "PreferNoSchedule".
+            enable_ha_control_plane: (Boolean) Bool. Whether the Kubernetes control plane runs in high-availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
+            encryption_enabled: (Boolean) Bool, Optional and Computed. Enables Cilium transparent encryption.
+            encryption_mode: (String) String, Optional and Computed. Encryption backend; only "wireguard" is allowed.
+            encryption_node_to_node_enabled: (Boolean) Bool, Optional and Computed. Enables node-to-node encryption.
+            encryption_strict_mode_enabled: (Boolean) Bool, Optional and Computed. Enables strict-mode encryption (drops unencrypted traffic).
+            end: (String) Required. Cron expression (UTC) for when the cluster wakes from hibernation, e.g. "0 8 * * 1-5". Same cron syntax as start.
+            "false": → true) is applied in place, but disabling it once enabled cannot be done in place and forces a recreate. (Re-sending an unchanged true is intentionally suppressed to avoid an API 409.)
+            floating_pool_name: (String) Required. Name of the external floating-IP pool, e.g. "ext-net". Fixed at creation — changing it forces the cluster to be recreated.
+            hibernation_schedules: (Attributes List) Optional and Computed list of automated hibernation windows that scale the cluster down and back up on a schedule. Omit to leave hibernation unmanaged (current schedules are read back into state). Applied in place. (see below for nested schema)
+            hubble_enabled: (Boolean) Bool, Optional and Computed. Enables the Hubble network observability layer.
+            id: (String) Read-only. Identifier of the cluster, in the form <project_id>/<name>. Can also be used as the import ID.
+            image_name: (String) String, Optional and Computed. Node OS image name, e.g. "gardenlinux". API default read back if omitted.
+            image_version: (String) String, Optional and Computed. Node OS image version (numeric, dot-separated), e.g. "1877.19.0". API default read back if omitted.
+            infrastructure_config: (Attributes) Required. OpenStack network infrastructure for the cluster. floating_pool_name is fixed at creation; network_id/router_id/workers_network_cidr are auto-created and read back when omitted. (see below for nested schema)
+            key: (String) Required. Annotation key.
+            kubernetes_version: (String) Required. Target Kubernetes version (numeric, dot-separated), e.g. "1.35.6". Applied IN PLACE on change (sent in the edit request) — NOT a replacement. Downgrades are rejected by the API.
+            labels: '(Attributes List) Optional and Computed list of Kubernetes node labels (key/value) applied to the group. Managed exclusively by Terraform: omitting the block clears all labels server-side. Applied in place. (see below for nested schema)'
+            load_balancer_provider: (String) Required. OpenStack load-balancer provider, e.g. "amphora". Fixed at creation — changing it forces the cluster to be recreated.
+            machine: '(Attributes) Required. Machine (node) specification for the group: flavor and OS image. (see below for nested schema)'
+            machine_image_version: (Boolean) Bool, Optional and Computed. When true, worker node machine-image versions are auto-updated during the maintenance window.
+            maintenance: (Attributes) Optional and Computed maintenance settings (auto-update behavior and the daily maintenance time window). If omitted, Gardener assigns defaults that are read back into state. Applied in place. (see below for nested schema)
+            max_surge: (Number) Int64, Optional and Computed. Number of extra nodes that may be added above maximum during a rolling update. Pinned from state when omitted on update.
+            max_unavailable: (Number) Int64, read-only (Computed). Number of nodes allowed to be unavailable during a rolling update; defaults to 0 and is not user-configurable (the API value is read back into state).
+            maximum: (Number) Int64, Optional and Computed. Maximum node count (cluster-autoscaler upper bound). On update the current value is pinned from state when omitted.
+            minimum: (Number) Int64, Optional and Computed. Minimum node count (cluster-autoscaler lower bound). On update the current value is pinned from state when omitted.
+            name: '(String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID. Changing it forces the cluster to be recreated.'
+            network_id: '(String) OpenStack network UUID. Optional and Computed: omit to let Cleura create a network and write its ID back to state (no replacement). Setting an explicit, different UUID forces the cluster to be recreated.'
+            networking: (Attributes) Optional and Computed cluster networking configuration (CNI type, Cilium options, and the computed node CIDR). If omitted, the API's networking is read back into state. type is immutable; only cilium_provider_config is editable in place. (see below for nested schema)
+            nodes: (String) Read-only (Computed). Node network CIDR assigned by the API and written back to state.
+            policy_audit_mode: (Boolean) Bool, Optional and Computed. Runs network policies in audit-only mode (log, don't enforce).
+            project_id: (String) OpenStack project the cluster is created in. Defaults to the provider's project_id. Set it explicitly to place the cluster in a project created in the same configuration — the provider's project_id must be known before the run starts, so it cannot refer to a cleura_openstack_project this provider manages. Recorded in state, so changing the provider's project_id later does not move an existing cluster. Changing it forces a new cluster.
+            router_id: '(String) OpenStack router UUID. Optional and Computed: omit to let Cleura create a router and write its ID back to state (no replacement). Setting an explicit, different UUID forces the cluster to be recreated.'
+            shoot_provider: '(Attributes) Required. OpenStack provider configuration: infrastructure, load-balancer provider, and worker groups. Its infrastructure and load-balancer settings are fixed at creation (see nested attributes); only workers are edited in place. (see below for nested schema)'
+            shoot_provider.infrastructure_config: fields
+            start: '(String) Required. Cron expression (UTC) for when the cluster hibernates, e.g. "0 20 * * 1-5". Standard 5–7 field cron; @-shortcuts (@daily, @every 1h, ...) are also accepted. NOTE: cron format, unlike the HHMMSS+ZZZZ used by maintenance.time_window.'
+            taints: '(Attributes List) Optional and Computed list of Kubernetes node taints applied to the group. Managed exclusively by Terraform: omitting the block removes all taints server-side. Applied in place. (see below for nested schema)'
+            time_window: (Attributes) Optional and Computed. Daily window during which automatic maintenance runs. (see below for nested schema)
+            tunnel: (String) String, Optional and Computed. Datapath tunneling mode; one of "vxlan", "geneve", or "disabled".
+            type: (String) String, Optional and Computed. OpenStack flavor / instance type for the nodes, e.g. "b.2c4gb". API default read back if omitted.
+            value: (String) Required. Annotation value.
+            volume_size: (String) Required. Root disk size for each node in the group, e.g. "50Gi".
+            workers: (Attributes List) Required. One or more worker node groups. Groups are matched by name across plan and state and reconciled per group (updated, added, or removed) in place — this does not recreate the cluster. (see below for nested schema)
+            workers_network_cidr: '(String) CIDR for the worker node subnet, e.g. "10.250.0.0/16". Optional and Computed: omit to let Cleura assign one and write it back (no replacement). Setting an explicit, different value forces the cluster to be recreated.'
+            zones: (List of String) List of strings, Optional and Computed. OpenStack availability zones the group's nodes are spread across, e.g. ["nova"]. Pinned from state when omitted on update.
+        importStatements:
+            - |-
+              # A shoot is imported by its id, <project_id>/<name>, or by its name alone.
+              # cloud and region come from the provider configuration. A bare name uses the
+              # provider's project_id; an id may name any project the credentials can access.
+              terraform import cleura_gardener_shoot.example 0f3c1e2a4b5d6e7f8091a2b3c4d5e6f7/my-cluster-name
+              terraform import cleura_gardener_shoot.example my-cluster-name
+    cleura_gardener_shoot_kubeconfig:
+        subCategory: Gardener
+        description: Mints a short-lived admin kubeconfig for a Gardener shoot on Cleura Cloud and rotates it on Terraform runs as it approaches expiry.
+        name: cleura_gardener_shoot_kubeconfig
+        title: cleura_gardener_shoot_kubeconfig Resource - cleura
+        examples:
+            - name: example
+              manifest: |-
+                {
+                  "expiration_seconds": 3600,
+                  "shoot_name": "example-cluster"
+                }
+        argumentDocs:
+            "0": )
+            CLEURA_*: env > the cleura CLI (cleura login)
+            cleura_gardener_shoot: |-
+                (or an existing shoot) whose name you pass to
+                shoot_name.
+            expiration_seconds: |-
+                (Required, forces replacement) — requested validity of the
+                minted credential, in seconds. Changing it reissues the credential.
+            expires_at: |-
+                (Read-only) — RFC3339 timestamp at which the credential expires, as
+                granted when it was minted. Drives rotation; not something you set.
+            id: (String) Read-only. Identifier of the cluster the kubeconfig belongs to, in the form <project_id>/<shoot_name>. Matches the id of that cleura_gardener_shoot.
+            kubeconfig: |-
+                (Read-only, sensitive) — the minted admin kubeconfig. Stored in
+                Terraform state; treat state as a secret.
+            last_applied: |-
+                (Read-only, deprecated) — RFC3339 timestamp of when the current
+                kubeconfig was minted. Superseded by expires_at and kept for compatibility.
+            project_id: (String) OpenStack project holding the shoot. Defaults to the provider's project_id. Set it to match the project of the cleura_gardener_shoot this kubeconfig is for, when that is not the provider's — a mismatch cannot be detected in advance and surfaces as a 404 at apply time. Recorded in state; changing it forces a new kubeconfig.
+            region: |-
+                is always taken from
+                the provider; project_id is the one set on this resource or, by default, the
+                provider's, and must be the project that owns the shoot. Neither is ever read from
+                the CLI. See the provider's Authentication
+                documentation for the full setup.
+            renew_before_expiry_seconds: |-
+                (Optional, default  — how many seconds before
+                expiry a Terraform run should proactively rotate the credential. Must stay below
+                expiration_seconds.
+            renew_before_expiry_seconds = 0: |-
+                , renew_at equals the expiry
+                moment, so rotation fires only after the credential has already expired. The
+                kubeconfig in state can therefore be stale/expired until the next run rotates it.
+                Set renew_before_expiry_seconds to a value greater than 0 (for example 300
+                for a 3600-second credential) to rotate ahead of expiry.
+            shoot_name: |-
+                (Required, forces replacement) — the shoot to issue the kubeconfig
+                for. Changing it reissues the credential.
+        importStatements: []
+    cleura_openstack_project:
+        subCategory: OpenStack
+        description: Manages an OpenStack (Keystone) project in your Cleura account.
+        name: cleura_openstack_project
+        title: cleura_openstack_project Resource - cleura
+        examples:
+            - name: example
+              manifest: |-
+                {
+                  "description": "Sandbox for the platform team",
+                  "enabled": true,
+                  "name": "team-sandbox"
+                }
+        argumentDocs:
+            description: '(String) Free-text description. Removing it from the configuration clears it on the project. Updated in place. The API accepts only letters, numbers, spaces and the punctuation . , _ : / - — other characters are rejected at apply time.'
+            domain_id: (String) OpenStack domain the project is created in. Defaults to the account's domain that serves the provider's region (or the account's only domain). Set it explicitly when the account has several domains for the region; list them with cleura openstack domain list. Changing it forces a new project.
+            enabled: (Boolean) Whether the project is enabled. Defaults to true. A disabled project keeps its resources but cannot be used. Updated in place; destroying the resource sets this to false.
+            id: (String) OpenStack project ID (32 hex characters), assigned by Cleura. Also the import ID.
+            name: '(String) Project name. Letters, digits, spaces, and _ . - : are allowed. Must be unique within the domain. Updated in place.'
+        importStatements:
+            - |-
+              # A project is imported by its OpenStack project ID (32 hex characters). Find it
+              # in the Cleura Cloud control panel, with `cleura openstack project list`, or
+              # with the cleura_openstack_project data source.
+              terraform import cleura_openstack_project.example 0f3c1e2a4b5d6e7f8091a2b3c4d5e6f7
+    cleura_openstack_role_assignment:
+        subCategory: OpenStack
+        description: Grants an OpenStack user roles on an OpenStack project.
+        name: cleura_openstack_role_assignment
+        title: cleura_openstack_role_assignment Resource - cleura
+        examples:
+            - name: ci_sandbox
+              manifest: |-
+                {
+                  "project_id": "${cleura_openstack_project.example.id}",
+                  "roles": [
+                    "member",
+                    "load-balancer_member"
+                  ],
+                  "user_id": "${cleura_openstack_user.ci.id}"
+                }
+              references:
+                project_id: cleura_openstack_project.example.id
+                user_id: cleura_openstack_user.ci.id
+              dependencies:
+                cleura_openstack_project.example: |-
+                    {
+                      "description": "Sandbox for the platform team",
+                      "name": "team-sandbox"
+                    }
+                cleura_openstack_user.ci: |-
+                    {
+                      "description": "Deploys from the CI pipeline",
+                      "name": "ci-deployer",
+                      "password_wo": "${var.ci_password}",
+                      "password_wo_version": "1"
+                    }
+        argumentDocs:
+            domain_id: (String) OpenStack domain of the user and project. Defaults to the account's domain that serves the provider's region (or the account's only domain). Changing it forces a new assignment.
+            id: (String) Synthetic ID <user_id>/<project_id>.
+            project_id: (String) ID of the OpenStack project (see cleura_openstack_project). Changing it forces a new assignment.
+            roles: are granted, names removed are revoked — both in place.
+            user_id: (String) ID of the OpenStack user (see cleura_openstack_user). Changing it forces a new assignment.
+        importStatements:
+            - |-
+              # A role assignment is imported as <user_id>/<project_id>. The domain is
+              # resolved from the provider's region; prefix it as <domain_id>/<user_id>/<project_id>
+              # to name it explicitly.
+              terraform import cleura_openstack_role_assignment.ci_sandbox 6f1c0e6f2b1d4c0aa1b2c3d4e5f60718/0f3c1e2a4b5d6e7f8091a2b3c4d5e6f7
+    cleura_openstack_user:
+        subCategory: OpenStack
+        description: Manages an OpenStack (Keystone) user in your Cleura account.
+        name: cleura_openstack_user
+        title: cleura_openstack_user Resource - cleura
+        examples:
+            - name: ci
+              manifest: |-
+                {
+                  "description": "Deploys from the CI pipeline",
+                  "name": "ci-deployer",
+                  "password_wo": "${var.ci_password}",
+                  "password_wo_version": "1"
+                }
+              references:
+                password_wo: var.ci_password
+        argumentDocs:
+            default_project_id: (String) The user's default OpenStack project, if Cleura has assigned one (read-only).
+            description: '(String) Free-text description. Removing it from the configuration clears it on the user. Updated in place. The API accepts only letters, numbers, spaces and the punctuation . , _ : / - — other characters are rejected at apply time.'
+            domain_id: (String) OpenStack domain the user is created in. Defaults to the account's domain that serves the provider's region (or the account's only domain). Set it explicitly when the account has several domains for the region; list them with cleura openstack domain list. Changing it forces a new user.
+            enabled: (Boolean) Whether the user can log in. Defaults to true. Updated in place.
+            id: (String) OpenStack user ID (32 hex characters), assigned by Cleura. Also the import ID.
+            name: '(String) User name: 3 to 40 characters of lowercase letters, digits, and _ . -. Must be unique within the domain. Updated in place.'
+            password: (String, Sensitive) Password for the user, 8 to 1024 characters, stored in state and marked sensitive. Changing it updates the password in place. Use it with tools that don't support write-only arguments, such as Crossplane, or Terraform and OpenTofu before 1.11; otherwise prefer password_wo. Set exactly one of password and password_wo. The API accepts letters, numbers and the special characters @#!£&?<>;:.-[](){}+%"'=^*$ and space. Note that / is not accepted, so a password from openssl rand -base64 is rejected at apply time; use openssl rand -hex or a generator restricted to the set above.
+            password_wo: |-
+                and bump
+                password_wo_version (any string, for example "2"); the next apply re-sends it.
+            password_wo_version: (String) Arbitrary version marker for password_wo. Because a write-only password is not stored in state, Terraform cannot detect that it changed; bump this value (e.g. "2") to re-send the current password_wo on the next apply.
+        importStatements:
+            - |-
+              # A user is imported by its OpenStack user ID (32 hex characters). Find it with
+              # `cleura openstack user list` or the cleura_openstack_user data source. The
+              # password cannot be read back: with password_wo it is only sent when
+              # password_wo_version changes; with password, the first apply after the import
+              # sends it and stores it in state.
+              terraform import cleura_openstack_user.ci 6f1c0e6f2b1d4c0aa1b2c3d4e5f60718

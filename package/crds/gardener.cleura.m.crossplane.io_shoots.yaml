@@ -1,0 +1,1283 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.20.1
+  name: shoots.gardener.cleura.m.crossplane.io
+spec:
+  group: gardener.cleura.m.crossplane.io
+  names:
+    categories:
+    - crossplane
+    - managed
+    - cleura
+    kind: Shoot
+    listKind: ShootList
+    plural: shoots
+    singular: shoot
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .status.conditions[?(@.type=='Synced')].status
+      name: SYNCED
+      type: string
+    - jsonPath: .status.conditions[?(@.type=='Ready')].status
+      name: READY
+      type: string
+    - jsonPath: .metadata.annotations.crossplane\.io/external-name
+      name: EXTERNAL-NAME
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: AGE
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: Shoot is the Schema for the Shoots API. Manages a Gardener-based
+          managed Kubernetes cluster ("shoot") on Cleura Cloud, including its worker
+          groups, networking (Calico/Cilium), maintenance window, and hibernation
+          schedules.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: ShootSpec defines the desired state of Shoot
+            properties:
+              forProvider:
+                properties:
+                  allowedCidrs:
+                    description: |-
+                      (List of String) List of CIDR blocks permitted to reach the cluster's Kubernetes API server. Optional and Computed: if omitted, the API's current allowlist is read back into state. Applied in place (no replacement).
+                      List of CIDR blocks permitted to reach the cluster's Kubernetes API server. Optional and Computed: if omitted, the API's current allowlist is read back into state. Applied in place (no replacement).
+                    items:
+                      type: string
+                    type: array
+                  enableHaControlPlane:
+                    description: |-
+                      availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
+                      Bool. Whether the Kubernetes control plane runs in high-availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
+                    type: boolean
+                  hibernationSchedules:
+                    description: (Attributes List) Optional and Computed list of automated
+                      hibernation windows that scale the cluster down and back up
+                      on a schedule. Omit to leave hibernation unmanaged (current
+                      schedules are read back into state). Applied in place. (see
+                      below for nested schema)
+                    items:
+                      properties:
+                        end:
+                          description: |-
+                            5". Same cron syntax as start.
+                            Required. Cron expression (UTC) for when the cluster wakes from hibernation, e.g. "0 8 * * 1-5". Same cron syntax as start.
+                          type: string
+                        start:
+                          description: |-
+                            5". Standard 5–7 field cron; @-shortcuts (@daily, @every 1h, ...) are also accepted. NOTE: cron format, unlike the HHMMSS+ZZZZ used by maintenance.time_window.
+                            Required. Cron expression (UTC) for when the cluster hibernates, e.g. "0 20 * * 1-5". Standard 5–7 field cron; @-shortcuts (@daily, @every 1h, ...) are also accepted. NOTE: cron format, unlike the HHMMSS+ZZZZ used by maintenance.time_window.
+                          type: string
+                      type: object
+                    type: array
+                  kubernetesVersion:
+                    description: |-
+                      separated), e.g. "1.35.6". Applied IN PLACE on change (sent in the edit request) — NOT a replacement. Downgrades are rejected by the API.
+                      Required. Target Kubernetes version (numeric, dot-separated), e.g. "1.35.6". Applied IN PLACE on change (sent in the edit request) — NOT a replacement. Downgrades are rejected by the API.
+                    type: string
+                  maintenance:
+                    description: update behavior and the daily maintenance time window).
+                      If omitted, Gardener assigns defaults that are read back into
+                      state. Applied in place. (see below for nested schema)
+                    properties:
+                      autoUpdate:
+                        description: (Attributes) Optional and Computed. Controls
+                          whether Gardener automatically applies patch updates during
+                          the maintenance window. (see below for nested schema)
+                        properties:
+                          kubernetesVersion:
+                            description: |-
+                              separated), e.g. "1.35.6". Applied IN PLACE on change (sent in the edit request) — NOT a replacement. Downgrades are rejected by the API.
+                              Bool, Optional and Computed. When true, Kubernetes patch versions are auto-updated during the maintenance window.
+                            type: boolean
+                          machineImageVersion:
+                            description: |-
+                              image versions are auto-updated during the maintenance window.
+                              Bool, Optional and Computed. When true, worker node machine-image versions are auto-updated during the maintenance window.
+                            type: boolean
+                        type: object
+                      timeWindow:
+                        description: (Attributes) Optional and Computed. Daily window
+                          during which automatic maintenance runs. (see below for
+                          nested schema)
+                        properties:
+                          begin:
+                            description: |-
+                              digit 24-hour time plus a four-digit UTC offset, e.g. "020000+0000" (02:00:00 UTC). This format differs from the cron used by hibernation_schedules.
+                              Required. Window start as HHMMSS+ZZZZ — six-digit 24-hour time plus a four-digit UTC offset, e.g. "020000+0000" (02:00:00 UTC). This format differs from the cron used by hibernation_schedules.
+                            type: string
+                          end:
+                            description: |-
+                              5". Same cron syntax as start.
+                              Required. Window end in the same HHMMSS+ZZZZ format, e.g. "060000+0000".
+                            type: string
+                        type: object
+                    type: object
+                  networking:
+                    description: (Attributes) Optional and Computed cluster networking
+                      configuration (CNI type, Cilium options, and the computed node
+                      CIDR). If omitted, the API's networking is read back into state.
+                      type is immutable; only cilium_provider_config is editable in
+                      place. (see below for nested schema)
+                    properties:
+                      ciliumProviderConfig:
+                        description: (Attributes) Optional and Computed Cilium CNI
+                          tuning. Only valid when networking.type = "cilium" (rejected
+                          at plan time otherwise). Applied in place. (see below for
+                          nested schema)
+                        properties:
+                          debug:
+                            description: |-
+                              (Boolean) Bool, Optional and Computed. Enables Cilium debug logging.
+                              Bool, Optional and Computed. Enables Cilium debug logging.
+                            type: boolean
+                          encryptionEnabled:
+                            description: |-
+                              (Boolean) Bool, Optional and Computed. Enables Cilium transparent encryption.
+                              Bool, Optional and Computed. Enables Cilium transparent encryption.
+                            type: boolean
+                          encryptionMode:
+                            description: |-
+                              (String) String, Optional and Computed. Encryption backend; only "wireguard" is allowed.
+                              String, Optional and Computed. Encryption backend; only "wireguard" is allowed.
+                            type: string
+                          encryptionNodeToNodeEnabled:
+                            description: |-
+                              to-node encryption.
+                              Bool, Optional and Computed. Enables node-to-node encryption.
+                            type: boolean
+                          encryptionStrictModeEnabled:
+                            description: |-
+                              mode encryption (drops unencrypted traffic).
+                              Bool, Optional and Computed. Enables strict-mode encryption (drops unencrypted traffic).
+                            type: boolean
+                          hubbleEnabled:
+                            description: |-
+                              (Boolean) Bool, Optional and Computed. Enables the Hubble network observability layer.
+                              Bool, Optional and Computed. Enables the Hubble network observability layer.
+                            type: boolean
+                          policyAuditMode:
+                            description: |-
+                              only mode (log, don't enforce).
+                              Bool, Optional and Computed. Runs network policies in audit-only mode (log, don't enforce).
+                            type: boolean
+                          tunnel:
+                            description: |-
+                              (String) String, Optional and Computed. Datapath tunneling mode; one of "vxlan", "geneve", or "disabled".
+                              String, Optional and Computed. Datapath tunneling mode; one of "vxlan", "geneve", or "disabled".
+                            type: string
+                        type: object
+                      type:
+                        description: |-
+                          (String) String, Optional and Computed. OpenStack flavor / instance type for the nodes, e.g. "b.2c4gb". API default read back if omitted.
+                          CNI plugin: one of "calico" or "cilium". Optional and Computed (API default read back if omitted). Immutable — changing it forces the cluster to be recreated.
+                        type: string
+                    type: object
+                  projectId:
+                    description: |-
+                      (String) OpenStack project the cluster is created in. Defaults to the provider's project_id. Set it explicitly to place the cluster in a project created in the same configuration — the provider's project_id must be known before the run starts, so it cannot refer to a cleura_openstack_project this provider manages. Recorded in state, so changing the provider's project_id later does not move an existing cluster. Changing it forces a new cluster.
+                      OpenStack project the cluster is created in. Defaults to the provider's `project_id`. Set it explicitly to place the cluster in a project created in the same configuration — the provider's `project_id` must be known before the run starts, so it cannot refer to a `cleura_openstack_project` this provider manages. Recorded in state, so changing the provider's `project_id` later does not move an existing cluster. Changing it forces a new cluster.
+                    type: string
+                  projectIdRef:
+                    description: Reference to a Project in openstack to populate projectId.
+                    properties:
+                      name:
+                        description: Name of the referenced object.
+                        type: string
+                      namespace:
+                        description: Namespace of the referenced object
+                        type: string
+                      policy:
+                        description: Policies for referencing.
+                        properties:
+                          resolution:
+                            default: Required
+                            description: |-
+                              Resolution specifies whether resolution of this reference is required.
+                              The default is 'Required', which means the reconcile will fail if the
+                              reference cannot be resolved. 'Optional' means this reference will be
+                              a no-op if it cannot be resolved.
+                            enum:
+                            - Required
+                            - Optional
+                            type: string
+                          resolve:
+                            description: |-
+                              Resolve specifies when this reference should be resolved. The default
+                              is 'IfNotPresent', which will attempt to resolve the reference only when
+                              the corresponding field is not present. Use 'Always' to resolve the
+                              reference on every reconcile.
+                            enum:
+                            - Always
+                            - IfNotPresent
+                            type: string
+                        type: object
+                    required:
+                    - name
+                    type: object
+                  projectIdSelector:
+                    description: Selector for a Project in openstack to populate projectId.
+                    properties:
+                      matchControllerRef:
+                        description: |-
+                          MatchControllerRef ensures an object with the same controller reference
+                          as the selecting object is selected.
+                        type: boolean
+                      matchLabels:
+                        additionalProperties:
+                          type: string
+                        description: MatchLabels ensures an object with matching labels
+                          is selected.
+                        type: object
+                      namespace:
+                        description: Namespace for the selector
+                        type: string
+                      policy:
+                        description: Policies for selection.
+                        properties:
+                          resolution:
+                            default: Required
+                            description: |-
+                              Resolution specifies whether resolution of this reference is required.
+                              The default is 'Required', which means the reconcile will fail if the
+                              reference cannot be resolved. 'Optional' means this reference will be
+                              a no-op if it cannot be resolved.
+                            enum:
+                            - Required
+                            - Optional
+                            type: string
+                          resolve:
+                            description: |-
+                              Resolve specifies when this reference should be resolved. The default
+                              is 'IfNotPresent', which will attempt to resolve the reference only when
+                              the corresponding field is not present. Use 'Always' to resolve the
+                              reference on every reconcile.
+                            enum:
+                            - Always
+                            - IfNotPresent
+                            type: string
+                        type: object
+                    type: object
+                  shootProvider:
+                    description: balancer provider, and worker groups. Its infrastructure
+                      and load-balancer settings are fixed at creation (see nested
+                      attributes); only workers are edited in place. (see below for
+                      nested schema)
+                    properties:
+                      infrastructureConfig:
+                        description: fields
+                        properties:
+                          floatingPoolName:
+                            description: |-
+                              IP pool, e.g. "ext-net". Fixed at creation — changing it forces the cluster to be recreated.
+                              Required. Name of the external floating-IP pool, e.g. "ext-net". Fixed at creation — changing it forces the cluster to be recreated.
+                            type: string
+                          networkId:
+                            description: |-
+                              (String) OpenStack network UUID. Optional and Computed: omit to let Cleura create a network and write its ID back to state (no replacement). Setting an explicit, different UUID forces the cluster to be recreated.
+                              OpenStack network UUID. Optional and Computed: omit to let Cleura create a network and write its ID back to state (no replacement). Setting an explicit, different UUID forces the cluster to be recreated.
+                            type: string
+                          routerId:
+                            description: |-
+                              (String) OpenStack router UUID. Optional and Computed: omit to let Cleura create a router and write its ID back to state (no replacement). Setting an explicit, different UUID forces the cluster to be recreated.
+                              OpenStack router UUID. Optional and Computed: omit to let Cleura create a router and write its ID back to state (no replacement). Setting an explicit, different UUID forces the cluster to be recreated.
+                            type: string
+                          workersNetworkCidr:
+                            description: |-
+                              (String) CIDR for the worker node subnet, e.g. "10.250.0.0/16". Optional and Computed: omit to let Cleura assign one and write it back (no replacement). Setting an explicit, different value forces the cluster to be recreated.
+                              CIDR for the worker node subnet, e.g. "10.250.0.0/16". Optional and Computed: omit to let Cleura assign one and write it back (no replacement). Setting an explicit, different value forces the cluster to be recreated.
+                            type: string
+                        type: object
+                      loadBalancerProvider:
+                        description: |-
+                          balancer provider, e.g. "amphora". Fixed at creation — changing it forces the cluster to be recreated.
+                          Required. OpenStack load-balancer provider, e.g. "amphora". Fixed at creation — changing it forces the cluster to be recreated.
+                        type: string
+                      workers:
+                        description: (Attributes List) Required. One or more worker
+                          node groups. Groups are matched by name across plan and
+                          state and reconciled per group (updated, added, or removed)
+                          in place — this does not recreate the cluster. (see below
+                          for nested schema)
+                        items:
+                          properties:
+                            annotations:
+                              description: side. Applied in place. (see below for
+                                nested schema)
+                              items:
+                                properties:
+                                  key:
+                                    description: |-
+                                      (String) Required. Annotation key.
+                                      Required. Annotation key.
+                                    type: string
+                                  value:
+                                    description: |-
+                                      (String) Required. Annotation value.
+                                      Required. Annotation value.
+                                    type: string
+                                type: object
+                              type: array
+                            labels:
+                              description: side. Applied in place. (see below for
+                                nested schema)
+                              items:
+                                properties:
+                                  key:
+                                    description: |-
+                                      (String) Required. Annotation key.
+                                      Required. Label key.
+                                    type: string
+                                  value:
+                                    description: |-
+                                      (String) Required. Annotation value.
+                                      Required. Label value.
+                                    type: string
+                                type: object
+                              type: array
+                            machine:
+                              description: '(Attributes) Required. Machine (node)
+                                specification for the group: flavor and OS image.
+                                (see below for nested schema)'
+                              properties:
+                                imageName:
+                                  description: |-
+                                    (String) String, Optional and Computed. Node OS image name, e.g. "gardenlinux". API default read back if omitted.
+                                    String, Optional and Computed. Node OS image name, e.g. "gardenlinux". API default read back if omitted.
+                                  type: string
+                                imageVersion:
+                                  description: |-
+                                    separated), e.g. "1877.19.0". API default read back if omitted.
+                                    String, Optional and Computed. Node OS image version (numeric, dot-separated), e.g. "1877.19.0". API default read back if omitted.
+                                  type: string
+                                type:
+                                  description: |-
+                                    (String) String, Optional and Computed. OpenStack flavor / instance type for the nodes, e.g. "b.2c4gb". API default read back if omitted.
+                                    String, Optional and Computed. OpenStack flavor / instance type for the nodes, e.g. "b.2c4gb". API default read back if omitted.
+                                  type: string
+                              type: object
+                            maxSurge:
+                              description: |-
+                                (Number) Int64, Optional and Computed. Number of extra nodes that may be added above maximum during a rolling update. Pinned from state when omitted on update.
+                                Int64, Optional and Computed. Number of extra nodes that may be added above `maximum` during a rolling update. Pinned from state when omitted on update.
+                              type: number
+                            maximum:
+                              description: |-
+                                autoscaler upper bound). On update the current value is pinned from state when omitted.
+                                Int64, Optional and Computed. Maximum node count (cluster-autoscaler upper bound). On update the current value is pinned from state when omitted.
+                              type: number
+                            minimum:
+                              description: |-
+                                autoscaler lower bound). On update the current value is pinned from state when omitted.
+                                Int64, Optional and Computed. Minimum node count (cluster-autoscaler lower bound). On update the current value is pinned from state when omitted.
+                              type: number
+                            name:
+                              description: |-
+                                (String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID. Changing it forces the cluster to be recreated.
+                                Worker-group name (letters, digits, underscores, hyphens). Optional and Computed (assigned by the API if omitted). Serves as the group's identity: renaming it deletes the old group and creates a new one (node churn for that group), rather than replacing the whole cluster.
+                              type: string
+                            taints:
+                              description: side. Applied in place. (see below for
+                                nested schema)
+                              items:
+                                properties:
+                                  effect:
+                                    description: |-
+                                      (String) Required. Taint effect; one of "NoSchedule", "NoExecute", or "PreferNoSchedule".
+                                      Required. Taint effect; one of "NoSchedule", "NoExecute", or "PreferNoSchedule".
+                                    type: string
+                                  key:
+                                    description: |-
+                                      (String) Required. Annotation key.
+                                      Required. Taint key.
+                                    type: string
+                                  value:
+                                    description: |-
+                                      (String) Required. Annotation value.
+                                      Required. Taint value.
+                                    type: string
+                                type: object
+                              type: array
+                            volumeSize:
+                              description: |-
+                                (String) Required. Root disk size for each node in the group, e.g. "50Gi".
+                                Required. Root disk size for each node in the group, e.g. "50Gi".
+                              type: string
+                            zones:
+                              description: |-
+                                (List of String) List of strings, Optional and Computed. OpenStack availability zones the group's nodes are spread across, e.g. ["nova"]. Pinned from state when omitted on update.
+                                List of strings, Optional and Computed. OpenStack availability zones the group's nodes are spread across, e.g. ["nova"]. Pinned from state when omitted on update.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        type: array
+                    type: object
+                type: object
+              initProvider:
+                description: |-
+                  THIS IS A BETA FIELD. It will be honored
+                  unless the Management Policies feature flag is disabled.
+                  InitProvider holds the same fields as ForProvider, with the exception
+                  of Identifier and other resource reference fields. The fields that are
+                  in InitProvider are merged into ForProvider when the resource is created.
+                  The same fields are also added to the terraform ignore_changes hook, to
+                  avoid updating them after creation. This is useful for fields that are
+                  required on creation, but we do not desire to update them after creation,
+                  for example because of an external controller is managing them, like an
+                  autoscaler.
+                properties:
+                  allowedCidrs:
+                    description: |-
+                      (List of String) List of CIDR blocks permitted to reach the cluster's Kubernetes API server. Optional and Computed: if omitted, the API's current allowlist is read back into state. Applied in place (no replacement).
+                      List of CIDR blocks permitted to reach the cluster's Kubernetes API server. Optional and Computed: if omitted, the API's current allowlist is read back into state. Applied in place (no replacement).
+                    items:
+                      type: string
+                    type: array
+                  enableHaControlPlane:
+                    description: |-
+                      availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
+                      Bool. Whether the Kubernetes control plane runs in high-availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
+                    type: boolean
+                  hibernationSchedules:
+                    description: (Attributes List) Optional and Computed list of automated
+                      hibernation windows that scale the cluster down and back up
+                      on a schedule. Omit to leave hibernation unmanaged (current
+                      schedules are read back into state). Applied in place. (see
+                      below for nested schema)
+                    items:
+                      properties:
+                        end:
+                          description: |-
+                            5". Same cron syntax as start.
+                            Required. Cron expression (UTC) for when the cluster wakes from hibernation, e.g. "0 8 * * 1-5". Same cron syntax as start.
+                          type: string
+                        start:
+                          description: |-
+                            5". Standard 5–7 field cron; @-shortcuts (@daily, @every 1h, ...) are also accepted. NOTE: cron format, unlike the HHMMSS+ZZZZ used by maintenance.time_window.
+                            Required. Cron expression (UTC) for when the cluster hibernates, e.g. "0 20 * * 1-5". Standard 5–7 field cron; @-shortcuts (@daily, @every 1h, ...) are also accepted. NOTE: cron format, unlike the HHMMSS+ZZZZ used by maintenance.time_window.
+                          type: string
+                      type: object
+                    type: array
+                  kubernetesVersion:
+                    description: |-
+                      separated), e.g. "1.35.6". Applied IN PLACE on change (sent in the edit request) — NOT a replacement. Downgrades are rejected by the API.
+                      Required. Target Kubernetes version (numeric, dot-separated), e.g. "1.35.6". Applied IN PLACE on change (sent in the edit request) — NOT a replacement. Downgrades are rejected by the API.
+                    type: string
+                  maintenance:
+                    description: update behavior and the daily maintenance time window).
+                      If omitted, Gardener assigns defaults that are read back into
+                      state. Applied in place. (see below for nested schema)
+                    properties:
+                      autoUpdate:
+                        description: (Attributes) Optional and Computed. Controls
+                          whether Gardener automatically applies patch updates during
+                          the maintenance window. (see below for nested schema)
+                        properties:
+                          kubernetesVersion:
+                            description: |-
+                              separated), e.g. "1.35.6". Applied IN PLACE on change (sent in the edit request) — NOT a replacement. Downgrades are rejected by the API.
+                              Bool, Optional and Computed. When true, Kubernetes patch versions are auto-updated during the maintenance window.
+                            type: boolean
+                          machineImageVersion:
+                            description: |-
+                              image versions are auto-updated during the maintenance window.
+                              Bool, Optional and Computed. When true, worker node machine-image versions are auto-updated during the maintenance window.
+                            type: boolean
+                        type: object
+                      timeWindow:
+                        description: (Attributes) Optional and Computed. Daily window
+                          during which automatic maintenance runs. (see below for
+                          nested schema)
+                        properties:
+                          begin:
+                            description: |-
+                              digit 24-hour time plus a four-digit UTC offset, e.g. "020000+0000" (02:00:00 UTC). This format differs from the cron used by hibernation_schedules.
+                              Required. Window start as HHMMSS+ZZZZ — six-digit 24-hour time plus a four-digit UTC offset, e.g. "020000+0000" (02:00:00 UTC). This format differs from the cron used by hibernation_schedules.
+                            type: string
+                          end:
+                            description: |-
+                              5". Same cron syntax as start.
+                              Required. Window end in the same HHMMSS+ZZZZ format, e.g. "060000+0000".
+                            type: string
+                        type: object
+                    type: object
+                  networking:
+                    description: (Attributes) Optional and Computed cluster networking
+                      configuration (CNI type, Cilium options, and the computed node
+                      CIDR). If omitted, the API's networking is read back into state.
+                      type is immutable; only cilium_provider_config is editable in
+                      place. (see below for nested schema)
+                    properties:
+                      ciliumProviderConfig:
+                        description: (Attributes) Optional and Computed Cilium CNI
+                          tuning. Only valid when networking.type = "cilium" (rejected
+                          at plan time otherwise). Applied in place. (see below for
+                          nested schema)
+                        properties:
+                          debug:
+                            description: |-
+                              (Boolean) Bool, Optional and Computed. Enables Cilium debug logging.
+                              Bool, Optional and Computed. Enables Cilium debug logging.
+                            type: boolean
+                          encryptionEnabled:
+                            description: |-
+                              (Boolean) Bool, Optional and Computed. Enables Cilium transparent encryption.
+                              Bool, Optional and Computed. Enables Cilium transparent encryption.
+                            type: boolean
+                          encryptionMode:
+                            description: |-
+                              (String) String, Optional and Computed. Encryption backend; only "wireguard" is allowed.
+                              String, Optional and Computed. Encryption backend; only "wireguard" is allowed.
+                            type: string
+                          encryptionNodeToNodeEnabled:
+                            description: |-
+                              to-node encryption.
+                              Bool, Optional and Computed. Enables node-to-node encryption.
+                            type: boolean
+                          encryptionStrictModeEnabled:
+                            description: |-
+                              mode encryption (drops unencrypted traffic).
+                              Bool, Optional and Computed. Enables strict-mode encryption (drops unencrypted traffic).
+                            type: boolean
+                          hubbleEnabled:
+                            description: |-
+                              (Boolean) Bool, Optional and Computed. Enables the Hubble network observability layer.
+                              Bool, Optional and Computed. Enables the Hubble network observability layer.
+                            type: boolean
+                          policyAuditMode:
+                            description: |-
+                              only mode (log, don't enforce).
+                              Bool, Optional and Computed. Runs network policies in audit-only mode (log, don't enforce).
+                            type: boolean
+                          tunnel:
+                            description: |-
+                              (String) String, Optional and Computed. Datapath tunneling mode; one of "vxlan", "geneve", or "disabled".
+                              String, Optional and Computed. Datapath tunneling mode; one of "vxlan", "geneve", or "disabled".
+                            type: string
+                        type: object
+                      type:
+                        description: |-
+                          (String) String, Optional and Computed. OpenStack flavor / instance type for the nodes, e.g. "b.2c4gb". API default read back if omitted.
+                          CNI plugin: one of "calico" or "cilium". Optional and Computed (API default read back if omitted). Immutable — changing it forces the cluster to be recreated.
+                        type: string
+                    type: object
+                  projectId:
+                    description: |-
+                      (String) OpenStack project the cluster is created in. Defaults to the provider's project_id. Set it explicitly to place the cluster in a project created in the same configuration — the provider's project_id must be known before the run starts, so it cannot refer to a cleura_openstack_project this provider manages. Recorded in state, so changing the provider's project_id later does not move an existing cluster. Changing it forces a new cluster.
+                      OpenStack project the cluster is created in. Defaults to the provider's `project_id`. Set it explicitly to place the cluster in a project created in the same configuration — the provider's `project_id` must be known before the run starts, so it cannot refer to a `cleura_openstack_project` this provider manages. Recorded in state, so changing the provider's `project_id` later does not move an existing cluster. Changing it forces a new cluster.
+                    type: string
+                  projectIdRef:
+                    description: Reference to a Project in openstack to populate projectId.
+                    properties:
+                      name:
+                        description: Name of the referenced object.
+                        type: string
+                      namespace:
+                        description: Namespace of the referenced object
+                        type: string
+                      policy:
+                        description: Policies for referencing.
+                        properties:
+                          resolution:
+                            default: Required
+                            description: |-
+                              Resolution specifies whether resolution of this reference is required.
+                              The default is 'Required', which means the reconcile will fail if the
+                              reference cannot be resolved. 'Optional' means this reference will be
+                              a no-op if it cannot be resolved.
+                            enum:
+                            - Required
+                            - Optional
+                            type: string
+                          resolve:
+                            description: |-
+                              Resolve specifies when this reference should be resolved. The default
+                              is 'IfNotPresent', which will attempt to resolve the reference only when
+                              the corresponding field is not present. Use 'Always' to resolve the
+                              reference on every reconcile.
+                            enum:
+                            - Always
+                            - IfNotPresent
+                            type: string
+                        type: object
+                    required:
+                    - name
+                    type: object
+                  projectIdSelector:
+                    description: Selector for a Project in openstack to populate projectId.
+                    properties:
+                      matchControllerRef:
+                        description: |-
+                          MatchControllerRef ensures an object with the same controller reference
+                          as the selecting object is selected.
+                        type: boolean
+                      matchLabels:
+                        additionalProperties:
+                          type: string
+                        description: MatchLabels ensures an object with matching labels
+                          is selected.
+                        type: object
+                      namespace:
+                        description: Namespace for the selector
+                        type: string
+                      policy:
+                        description: Policies for selection.
+                        properties:
+                          resolution:
+                            default: Required
+                            description: |-
+                              Resolution specifies whether resolution of this reference is required.
+                              The default is 'Required', which means the reconcile will fail if the
+                              reference cannot be resolved. 'Optional' means this reference will be
+                              a no-op if it cannot be resolved.
+                            enum:
+                            - Required
+                            - Optional
+                            type: string
+                          resolve:
+                            description: |-
+                              Resolve specifies when this reference should be resolved. The default
+                              is 'IfNotPresent', which will attempt to resolve the reference only when
+                              the corresponding field is not present. Use 'Always' to resolve the
+                              reference on every reconcile.
+                            enum:
+                            - Always
+                            - IfNotPresent
+                            type: string
+                        type: object
+                    type: object
+                  shootProvider:
+                    description: balancer provider, and worker groups. Its infrastructure
+                      and load-balancer settings are fixed at creation (see nested
+                      attributes); only workers are edited in place. (see below for
+                      nested schema)
+                    properties:
+                      infrastructureConfig:
+                        description: fields
+                        properties:
+                          floatingPoolName:
+                            description: |-
+                              IP pool, e.g. "ext-net". Fixed at creation — changing it forces the cluster to be recreated.
+                              Required. Name of the external floating-IP pool, e.g. "ext-net". Fixed at creation — changing it forces the cluster to be recreated.
+                            type: string
+                          networkId:
+                            description: |-
+                              (String) OpenStack network UUID. Optional and Computed: omit to let Cleura create a network and write its ID back to state (no replacement). Setting an explicit, different UUID forces the cluster to be recreated.
+                              OpenStack network UUID. Optional and Computed: omit to let Cleura create a network and write its ID back to state (no replacement). Setting an explicit, different UUID forces the cluster to be recreated.
+                            type: string
+                          routerId:
+                            description: |-
+                              (String) OpenStack router UUID. Optional and Computed: omit to let Cleura create a router and write its ID back to state (no replacement). Setting an explicit, different UUID forces the cluster to be recreated.
+                              OpenStack router UUID. Optional and Computed: omit to let Cleura create a router and write its ID back to state (no replacement). Setting an explicit, different UUID forces the cluster to be recreated.
+                            type: string
+                          workersNetworkCidr:
+                            description: |-
+                              (String) CIDR for the worker node subnet, e.g. "10.250.0.0/16". Optional and Computed: omit to let Cleura assign one and write it back (no replacement). Setting an explicit, different value forces the cluster to be recreated.
+                              CIDR for the worker node subnet, e.g. "10.250.0.0/16". Optional and Computed: omit to let Cleura assign one and write it back (no replacement). Setting an explicit, different value forces the cluster to be recreated.
+                            type: string
+                        type: object
+                      loadBalancerProvider:
+                        description: |-
+                          balancer provider, e.g. "amphora". Fixed at creation — changing it forces the cluster to be recreated.
+                          Required. OpenStack load-balancer provider, e.g. "amphora". Fixed at creation — changing it forces the cluster to be recreated.
+                        type: string
+                      workers:
+                        description: (Attributes List) Required. One or more worker
+                          node groups. Groups are matched by name across plan and
+                          state and reconciled per group (updated, added, or removed)
+                          in place — this does not recreate the cluster. (see below
+                          for nested schema)
+                        items:
+                          properties:
+                            annotations:
+                              description: side. Applied in place. (see below for
+                                nested schema)
+                              items:
+                                properties:
+                                  key:
+                                    description: |-
+                                      (String) Required. Annotation key.
+                                      Required. Annotation key.
+                                    type: string
+                                  value:
+                                    description: |-
+                                      (String) Required. Annotation value.
+                                      Required. Annotation value.
+                                    type: string
+                                type: object
+                              type: array
+                            labels:
+                              description: side. Applied in place. (see below for
+                                nested schema)
+                              items:
+                                properties:
+                                  key:
+                                    description: |-
+                                      (String) Required. Annotation key.
+                                      Required. Label key.
+                                    type: string
+                                  value:
+                                    description: |-
+                                      (String) Required. Annotation value.
+                                      Required. Label value.
+                                    type: string
+                                type: object
+                              type: array
+                            machine:
+                              description: '(Attributes) Required. Machine (node)
+                                specification for the group: flavor and OS image.
+                                (see below for nested schema)'
+                              properties:
+                                imageName:
+                                  description: |-
+                                    (String) String, Optional and Computed. Node OS image name, e.g. "gardenlinux". API default read back if omitted.
+                                    String, Optional and Computed. Node OS image name, e.g. "gardenlinux". API default read back if omitted.
+                                  type: string
+                                imageVersion:
+                                  description: |-
+                                    separated), e.g. "1877.19.0". API default read back if omitted.
+                                    String, Optional and Computed. Node OS image version (numeric, dot-separated), e.g. "1877.19.0". API default read back if omitted.
+                                  type: string
+                                type:
+                                  description: |-
+                                    (String) String, Optional and Computed. OpenStack flavor / instance type for the nodes, e.g. "b.2c4gb". API default read back if omitted.
+                                    String, Optional and Computed. OpenStack flavor / instance type for the nodes, e.g. "b.2c4gb". API default read back if omitted.
+                                  type: string
+                              type: object
+                            maxSurge:
+                              description: |-
+                                (Number) Int64, Optional and Computed. Number of extra nodes that may be added above maximum during a rolling update. Pinned from state when omitted on update.
+                                Int64, Optional and Computed. Number of extra nodes that may be added above `maximum` during a rolling update. Pinned from state when omitted on update.
+                              type: number
+                            maximum:
+                              description: |-
+                                autoscaler upper bound). On update the current value is pinned from state when omitted.
+                                Int64, Optional and Computed. Maximum node count (cluster-autoscaler upper bound). On update the current value is pinned from state when omitted.
+                              type: number
+                            minimum:
+                              description: |-
+                                autoscaler lower bound). On update the current value is pinned from state when omitted.
+                                Int64, Optional and Computed. Minimum node count (cluster-autoscaler lower bound). On update the current value is pinned from state when omitted.
+                              type: number
+                            name:
+                              description: |-
+                                (String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID. Changing it forces the cluster to be recreated.
+                                Worker-group name (letters, digits, underscores, hyphens). Optional and Computed (assigned by the API if omitted). Serves as the group's identity: renaming it deletes the old group and creates a new one (node churn for that group), rather than replacing the whole cluster.
+                              type: string
+                            taints:
+                              description: side. Applied in place. (see below for
+                                nested schema)
+                              items:
+                                properties:
+                                  effect:
+                                    description: |-
+                                      (String) Required. Taint effect; one of "NoSchedule", "NoExecute", or "PreferNoSchedule".
+                                      Required. Taint effect; one of "NoSchedule", "NoExecute", or "PreferNoSchedule".
+                                    type: string
+                                  key:
+                                    description: |-
+                                      (String) Required. Annotation key.
+                                      Required. Taint key.
+                                    type: string
+                                  value:
+                                    description: |-
+                                      (String) Required. Annotation value.
+                                      Required. Taint value.
+                                    type: string
+                                type: object
+                              type: array
+                            volumeSize:
+                              description: |-
+                                (String) Required. Root disk size for each node in the group, e.g. "50Gi".
+                                Required. Root disk size for each node in the group, e.g. "50Gi".
+                              type: string
+                            zones:
+                              description: |-
+                                (List of String) List of strings, Optional and Computed. OpenStack availability zones the group's nodes are spread across, e.g. ["nova"]. Pinned from state when omitted on update.
+                                List of strings, Optional and Computed. OpenStack availability zones the group's nodes are spread across, e.g. ["nova"]. Pinned from state when omitted on update.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        type: array
+                    type: object
+                type: object
+              managementPolicies:
+                default:
+                - '*'
+                description: |-
+                  THIS IS A BETA FIELD. It is on by default but can be opted out
+                  through a Crossplane feature flag.
+                  ManagementPolicies specify the array of actions Crossplane is allowed to
+                  take on the managed and external resources.
+                  See the design doc for more information: https://github.com/crossplane/crossplane/blob/499895a25d1a1a0ba1604944ef98ac7a1a71f197/design/design-doc-observe-only-resources.md?plain=1#L223
+                  and this one: https://github.com/crossplane/crossplane/blob/444267e84783136daa93568b364a5f01228cacbe/design/one-pager-ignore-changes.md
+                items:
+                  description: |-
+                    A ManagementAction represents an action that the Crossplane controllers
+                    can take on an external resource.
+                  enum:
+                  - Observe
+                  - Create
+                  - Update
+                  - Delete
+                  - LateInitialize
+                  - '*'
+                  type: string
+                type: array
+              providerConfigRef:
+                default:
+                  kind: ClusterProviderConfig
+                  name: default
+                description: |-
+                  ProviderConfigReference specifies how the provider that will be used to
+                  create, observe, update, and delete this managed resource should be
+                  configured.
+                properties:
+                  kind:
+                    description: Kind of the referenced object.
+                    type: string
+                  name:
+                    description: Name of the referenced object.
+                    type: string
+                required:
+                - kind
+                - name
+                type: object
+              writeConnectionSecretToRef:
+                description: |-
+                  WriteConnectionSecretToReference specifies the namespace and name of a
+                  Secret to which any connection details for this managed resource should
+                  be written. Connection details frequently include the endpoint, username,
+                  and password required to connect to the managed resource.
+                properties:
+                  name:
+                    description: Name of the secret.
+                    type: string
+                required:
+                - name
+                type: object
+            required:
+            - forProvider
+            type: object
+            x-kubernetes-validations:
+            - message: spec.forProvider.kubernetesVersion is a required parameter
+              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.kubernetesVersion)
+                || (has(self.initProvider) && has(self.initProvider.kubernetesVersion))'
+            - message: spec.forProvider.shootProvider is a required parameter
+              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.shootProvider)
+                || (has(self.initProvider) && has(self.initProvider.shootProvider))'
+          status:
+            description: ShootStatus defines the observed state of Shoot.
+            properties:
+              atProvider:
+                properties:
+                  allowedCidrs:
+                    description: |-
+                      (List of String) List of CIDR blocks permitted to reach the cluster's Kubernetes API server. Optional and Computed: if omitted, the API's current allowlist is read back into state. Applied in place (no replacement).
+                      List of CIDR blocks permitted to reach the cluster's Kubernetes API server. Optional and Computed: if omitted, the API's current allowlist is read back into state. Applied in place (no replacement).
+                    items:
+                      type: string
+                    type: array
+                  cloudProfileName:
+                    description: |-
+                      only (Computed). Name of the Gardener CloudProfile the cluster was created against; assigned by the API and written back to state.
+                      Read-only (Computed). Name of the Gardener CloudProfile the cluster was created against; assigned by the API and written back to state.
+                    type: string
+                  enableHaControlPlane:
+                    description: |-
+                      availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
+                      Bool. Whether the Kubernetes control plane runs in high-availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
+                    type: boolean
+                  hibernationSchedules:
+                    description: (Attributes List) Optional and Computed list of automated
+                      hibernation windows that scale the cluster down and back up
+                      on a schedule. Omit to leave hibernation unmanaged (current
+                      schedules are read back into state). Applied in place. (see
+                      below for nested schema)
+                    items:
+                      properties:
+                        end:
+                          description: |-
+                            5". Same cron syntax as start.
+                            Required. Cron expression (UTC) for when the cluster wakes from hibernation, e.g. "0 8 * * 1-5". Same cron syntax as start.
+                          type: string
+                        start:
+                          description: |-
+                            5". Standard 5–7 field cron; @-shortcuts (@daily, @every 1h, ...) are also accepted. NOTE: cron format, unlike the HHMMSS+ZZZZ used by maintenance.time_window.
+                            Required. Cron expression (UTC) for when the cluster hibernates, e.g. "0 20 * * 1-5". Standard 5–7 field cron; @-shortcuts (@daily, @every 1h, ...) are also accepted. NOTE: cron format, unlike the HHMMSS+ZZZZ used by maintenance.time_window.
+                          type: string
+                      type: object
+                    type: array
+                  id:
+                    description: only. Identifier of the cluster, in the form <project_id>/<name>.
+                      Can also be used as the import ID.
+                    type: string
+                  kubernetesVersion:
+                    description: |-
+                      separated), e.g. "1.35.6". Applied IN PLACE on change (sent in the edit request) — NOT a replacement. Downgrades are rejected by the API.
+                      Required. Target Kubernetes version (numeric, dot-separated), e.g. "1.35.6". Applied IN PLACE on change (sent in the edit request) — NOT a replacement. Downgrades are rejected by the API.
+                    type: string
+                  maintenance:
+                    description: update behavior and the daily maintenance time window).
+                      If omitted, Gardener assigns defaults that are read back into
+                      state. Applied in place. (see below for nested schema)
+                    properties:
+                      autoUpdate:
+                        description: (Attributes) Optional and Computed. Controls
+                          whether Gardener automatically applies patch updates during
+                          the maintenance window. (see below for nested schema)
+                        properties:
+                          kubernetesVersion:
+                            description: |-
+                              separated), e.g. "1.35.6". Applied IN PLACE on change (sent in the edit request) — NOT a replacement. Downgrades are rejected by the API.
+                              Bool, Optional and Computed. When true, Kubernetes patch versions are auto-updated during the maintenance window.
+                            type: boolean
+                          machineImageVersion:
+                            description: |-
+                              image versions are auto-updated during the maintenance window.
+                              Bool, Optional and Computed. When true, worker node machine-image versions are auto-updated during the maintenance window.
+                            type: boolean
+                        type: object
+                      timeWindow:
+                        description: (Attributes) Optional and Computed. Daily window
+                          during which automatic maintenance runs. (see below for
+                          nested schema)
+                        properties:
+                          begin:
+                            description: |-
+                              digit 24-hour time plus a four-digit UTC offset, e.g. "020000+0000" (02:00:00 UTC). This format differs from the cron used by hibernation_schedules.
+                              Required. Window start as HHMMSS+ZZZZ — six-digit 24-hour time plus a four-digit UTC offset, e.g. "020000+0000" (02:00:00 UTC). This format differs from the cron used by hibernation_schedules.
+                            type: string
+                          end:
+                            description: |-
+                              5". Same cron syntax as start.
+                              Required. Window end in the same HHMMSS+ZZZZ format, e.g. "060000+0000".
+                            type: string
+                        type: object
+                    type: object
+                  networking:
+                    description: (Attributes) Optional and Computed cluster networking
+                      configuration (CNI type, Cilium options, and the computed node
+                      CIDR). If omitted, the API's networking is read back into state.
+                      type is immutable; only cilium_provider_config is editable in
+                      place. (see below for nested schema)
+                    properties:
+                      ciliumProviderConfig:
+                        description: (Attributes) Optional and Computed Cilium CNI
+                          tuning. Only valid when networking.type = "cilium" (rejected
+                          at plan time otherwise). Applied in place. (see below for
+                          nested schema)
+                        properties:
+                          debug:
+                            description: |-
+                              (Boolean) Bool, Optional and Computed. Enables Cilium debug logging.
+                              Bool, Optional and Computed. Enables Cilium debug logging.
+                            type: boolean
+                          encryptionEnabled:
+                            description: |-
+                              (Boolean) Bool, Optional and Computed. Enables Cilium transparent encryption.
+                              Bool, Optional and Computed. Enables Cilium transparent encryption.
+                            type: boolean
+                          encryptionMode:
+                            description: |-
+                              (String) String, Optional and Computed. Encryption backend; only "wireguard" is allowed.
+                              String, Optional and Computed. Encryption backend; only "wireguard" is allowed.
+                            type: string
+                          encryptionNodeToNodeEnabled:
+                            description: |-
+                              to-node encryption.
+                              Bool, Optional and Computed. Enables node-to-node encryption.
+                            type: boolean
+                          encryptionStrictModeEnabled:
+                            description: |-
+                              mode encryption (drops unencrypted traffic).
+                              Bool, Optional and Computed. Enables strict-mode encryption (drops unencrypted traffic).
+                            type: boolean
+                          hubbleEnabled:
+                            description: |-
+                              (Boolean) Bool, Optional and Computed. Enables the Hubble network observability layer.
+                              Bool, Optional and Computed. Enables the Hubble network observability layer.
+                            type: boolean
+                          policyAuditMode:
+                            description: |-
+                              only mode (log, don't enforce).
+                              Bool, Optional and Computed. Runs network policies in audit-only mode (log, don't enforce).
+                            type: boolean
+                          tunnel:
+                            description: |-
+                              (String) String, Optional and Computed. Datapath tunneling mode; one of "vxlan", "geneve", or "disabled".
+                              String, Optional and Computed. Datapath tunneling mode; one of "vxlan", "geneve", or "disabled".
+                            type: string
+                        type: object
+                      nodes:
+                        description: |-
+                          only (Computed). Node network CIDR assigned by the API and written back to state.
+                          Read-only (Computed). Node network CIDR assigned by the API and written back to state.
+                        type: string
+                      type:
+                        description: |-
+                          (String) String, Optional and Computed. OpenStack flavor / instance type for the nodes, e.g. "b.2c4gb". API default read back if omitted.
+                          CNI plugin: one of "calico" or "cilium". Optional and Computed (API default read back if omitted). Immutable — changing it forces the cluster to be recreated.
+                        type: string
+                    type: object
+                  projectId:
+                    description: |-
+                      (String) OpenStack project the cluster is created in. Defaults to the provider's project_id. Set it explicitly to place the cluster in a project created in the same configuration — the provider's project_id must be known before the run starts, so it cannot refer to a cleura_openstack_project this provider manages. Recorded in state, so changing the provider's project_id later does not move an existing cluster. Changing it forces a new cluster.
+                      OpenStack project the cluster is created in. Defaults to the provider's `project_id`. Set it explicitly to place the cluster in a project created in the same configuration — the provider's `project_id` must be known before the run starts, so it cannot refer to a `cleura_openstack_project` this provider manages. Recorded in state, so changing the provider's `project_id` later does not move an existing cluster. Changing it forces a new cluster.
+                    type: string
+                  shootProvider:
+                    description: balancer provider, and worker groups. Its infrastructure
+                      and load-balancer settings are fixed at creation (see nested
+                      attributes); only workers are edited in place. (see below for
+                      nested schema)
+                    properties:
+                      infrastructureConfig:
+                        description: fields
+                        properties:
+                          floatingPoolName:
+                            description: |-
+                              IP pool, e.g. "ext-net". Fixed at creation — changing it forces the cluster to be recreated.
+                              Required. Name of the external floating-IP pool, e.g. "ext-net". Fixed at creation — changing it forces the cluster to be recreated.
+                            type: string
+                          networkId:
+                            description: |-
+                              (String) OpenStack network UUID. Optional and Computed: omit to let Cleura create a network and write its ID back to state (no replacement). Setting an explicit, different UUID forces the cluster to be recreated.
+                              OpenStack network UUID. Optional and Computed: omit to let Cleura create a network and write its ID back to state (no replacement). Setting an explicit, different UUID forces the cluster to be recreated.
+                            type: string
+                          routerId:
+                            description: |-
+                              (String) OpenStack router UUID. Optional and Computed: omit to let Cleura create a router and write its ID back to state (no replacement). Setting an explicit, different UUID forces the cluster to be recreated.
+                              OpenStack router UUID. Optional and Computed: omit to let Cleura create a router and write its ID back to state (no replacement). Setting an explicit, different UUID forces the cluster to be recreated.
+                            type: string
+                          workersNetworkCidr:
+                            description: |-
+                              (String) CIDR for the worker node subnet, e.g. "10.250.0.0/16". Optional and Computed: omit to let Cleura assign one and write it back (no replacement). Setting an explicit, different value forces the cluster to be recreated.
+                              CIDR for the worker node subnet, e.g. "10.250.0.0/16". Optional and Computed: omit to let Cleura assign one and write it back (no replacement). Setting an explicit, different value forces the cluster to be recreated.
+                            type: string
+                        type: object
+                      loadBalancerProvider:
+                        description: |-
+                          balancer provider, e.g. "amphora". Fixed at creation — changing it forces the cluster to be recreated.
+                          Required. OpenStack load-balancer provider, e.g. "amphora". Fixed at creation — changing it forces the cluster to be recreated.
+                        type: string
+                      workers:
+                        description: (Attributes List) Required. One or more worker
+                          node groups. Groups are matched by name across plan and
+                          state and reconciled per group (updated, added, or removed)
+                          in place — this does not recreate the cluster. (see below
+                          for nested schema)
+                        items:
+                          properties:
+                            annotations:
+                              description: side. Applied in place. (see below for
+                                nested schema)
+                              items:
+                                properties:
+                                  key:
+                                    description: |-
+                                      (String) Required. Annotation key.
+                                      Required. Annotation key.
+                                    type: string
+                                  value:
+                                    description: |-
+                                      (String) Required. Annotation value.
+                                      Required. Annotation value.
+                                    type: string
+                                type: object
+                              type: array
+                            labels:
+                              description: side. Applied in place. (see below for
+                                nested schema)
+                              items:
+                                properties:
+                                  key:
+                                    description: |-
+                                      (String) Required. Annotation key.
+                                      Required. Label key.
+                                    type: string
+                                  value:
+                                    description: |-
+                                      (String) Required. Annotation value.
+                                      Required. Label value.
+                                    type: string
+                                type: object
+                              type: array
+                            machine:
+                              description: '(Attributes) Required. Machine (node)
+                                specification for the group: flavor and OS image.
+                                (see below for nested schema)'
+                              properties:
+                                imageName:
+                                  description: |-
+                                    (String) String, Optional and Computed. Node OS image name, e.g. "gardenlinux". API default read back if omitted.
+                                    String, Optional and Computed. Node OS image name, e.g. "gardenlinux". API default read back if omitted.
+                                  type: string
+                                imageVersion:
+                                  description: |-
+                                    separated), e.g. "1877.19.0". API default read back if omitted.
+                                    String, Optional and Computed. Node OS image version (numeric, dot-separated), e.g. "1877.19.0". API default read back if omitted.
+                                  type: string
+                                type:
+                                  description: |-
+                                    (String) String, Optional and Computed. OpenStack flavor / instance type for the nodes, e.g. "b.2c4gb". API default read back if omitted.
+                                    String, Optional and Computed. OpenStack flavor / instance type for the nodes, e.g. "b.2c4gb". API default read back if omitted.
+                                  type: string
+                              type: object
+                            maxSurge:
+                              description: |-
+                                (Number) Int64, Optional and Computed. Number of extra nodes that may be added above maximum during a rolling update. Pinned from state when omitted on update.
+                                Int64, Optional and Computed. Number of extra nodes that may be added above `maximum` during a rolling update. Pinned from state when omitted on update.
+                              type: number
+                            maxUnavailable:
+                              description: |-
+                                only (Computed). Number of nodes allowed to be unavailable during a rolling update; defaults to 0 and is not user-configurable (the API value is read back into state).
+                                Int64, read-only (Computed). Number of nodes allowed to be unavailable during a rolling update; defaults to 0 and is not user-configurable (the API value is read back into state).
+                              type: number
+                            maximum:
+                              description: |-
+                                autoscaler upper bound). On update the current value is pinned from state when omitted.
+                                Int64, Optional and Computed. Maximum node count (cluster-autoscaler upper bound). On update the current value is pinned from state when omitted.
+                              type: number
+                            minimum:
+                              description: |-
+                                autoscaler lower bound). On update the current value is pinned from state when omitted.
+                                Int64, Optional and Computed. Minimum node count (cluster-autoscaler lower bound). On update the current value is pinned from state when omitted.
+                              type: number
+                            name:
+                              description: |-
+                                (String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID. Changing it forces the cluster to be recreated.
+                                Worker-group name (letters, digits, underscores, hyphens). Optional and Computed (assigned by the API if omitted). Serves as the group's identity: renaming it deletes the old group and creates a new one (node churn for that group), rather than replacing the whole cluster.
+                              type: string
+                            taints:
+                              description: side. Applied in place. (see below for
+                                nested schema)
+                              items:
+                                properties:
+                                  effect:
+                                    description: |-
+                                      (String) Required. Taint effect; one of "NoSchedule", "NoExecute", or "PreferNoSchedule".
+                                      Required. Taint effect; one of "NoSchedule", "NoExecute", or "PreferNoSchedule".
+                                    type: string
+                                  key:
+                                    description: |-
+                                      (String) Required. Annotation key.
+                                      Required. Taint key.
+                                    type: string
+                                  value:
+                                    description: |-
+                                      (String) Required. Annotation value.
+                                      Required. Taint value.
+                                    type: string
+                                type: object
+                              type: array
+                            volumeSize:
+                              description: |-
+                                (String) Required. Root disk size for each node in the group, e.g. "50Gi".
+                                Required. Root disk size for each node in the group, e.g. "50Gi".
+                              type: string
+                            zones:
+                              description: |-
+                                (List of String) List of strings, Optional and Computed. OpenStack availability zones the group's nodes are spread across, e.g. ["nova"]. Pinned from state when omitted on update.
+                                List of strings, Optional and Computed. OpenStack availability zones the group's nodes are spread across, e.g. ["nova"]. Pinned from state when omitted on update.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        type: array
+                    type: object
+                type: object
+              conditions:
+                description: Conditions of the resource.
+                items:
+                  description: A Condition that may apply to a resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        LastTransitionTime is the last time this condition transitioned from one
+                        status to another.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        A Message containing details about this condition's last transition from
+                        one status to another, if any.
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        ObservedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      type: integer
+                    reason:
+                      description: A Reason for this condition's last transition from
+                        one status to another.
+                      type: string
+                    status:
+                      description: Status of this condition; is it currently True,
+                        False, or Unknown?
+                      type: string
+                    type:
+                      description: |-
+                        Type of this condition. At most one of each condition type may apply to
+                        a resource at any point in time.
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              lastHandledReconcileAt:
+                description: |-
+                  LastHandledReconcileAt holds the value of the most recent
+                  reconcile-requested-at annotation token that the controller has
+                  processed. Users can compare this to the annotation to determine
+                  whether a reconcile request has been handled.
+                type: string
+              observedGeneration:
+                description: |-
+                  ObservedGeneration is the latest metadata.generation
+                  which resulted in either a ready state, or stalled due to error
+                  it can not recover from without human intervention.
+                format: int64
+                type: integer
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

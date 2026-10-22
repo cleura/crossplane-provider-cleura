@@ -1,0 +1,54 @@
+apiVersion: openstack.cleura.m.crossplane.io/v1alpha1
+kind: RoleAssignment
+metadata:
+  annotations:
+    meta.upbound.io/example-id: openstack/v1alpha1/roleassignment
+  labels:
+    testing.upbound.io/example-name: ci_sandbox
+  name: ci-sandbox
+  namespace: crossplane-system
+spec:
+  forProvider:
+    projectIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: example
+    roles:
+    - member
+    - load-balancer_member
+    userIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: ci
+
+---
+
+apiVersion: openstack.cleura.m.crossplane.io/v1alpha1
+kind: Project
+metadata:
+  annotations:
+    meta.upbound.io/example-id: openstack/v1alpha1/roleassignment
+  labels:
+    testing.upbound.io/example-name: example
+  name: example
+  namespace: crossplane-system
+spec:
+  forProvider:
+    description: Sandbox for the platform team
+    name: team-sandbox
+
+---
+
+apiVersion: openstack.cleura.m.crossplane.io/v1alpha1
+kind: User
+metadata:
+  annotations:
+    meta.upbound.io/example-id: openstack/v1alpha1/roleassignment
+  labels:
+    testing.upbound.io/example-name: ci
+  name: ci
+  namespace: crossplane-system
+spec:
+  forProvider:
+    description: Deploys from the CI pipeline
+    name: ci-deployer
+    password_wo: ${var.ci_password}
+    password_wo_version: "1"
