@@ -23,7 +23,10 @@ type Kind struct {
 // every combination makes sense, Observe alone included, because Observe is
 // all this kind does.
 func (k Kind) options(mgr ctrl.Manager) handwritten.Options {
-	return handwritten.Options{Connector: &connector{kube: mgr.GetClient(), acc: k.Accessor}}
+	return handwritten.Options{
+		Connector:  &connector{kube: mgr.GetClient(), acc: k.Accessor},
+		Reconciler: []managed.ReconcilerOption{managed.WithPollIntervalHook(NextReconcile(k.Accessor))},
+	}
 }
 
 // Setup adds a controller that reconciles the kind's managed resources.

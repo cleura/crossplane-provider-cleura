@@ -72,3 +72,8 @@ func (accessor) SetFetched(mg resource.Managed, f shootoidckubeconfig.Fetched) {
 		Kubeconfig:                      ptr.To(f.Kubeconfig),
 	}
 }
+
+func (accessor) HasKubeconfig(mg resource.Managed) bool {
+	cr, err := get(mg)
+	return err == nil && ptr.Deref(cr.Status.AtProvider.Kubeconfig, "") != ""
+}

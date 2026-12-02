@@ -26,11 +26,17 @@ func TestAccessor(t *testing.T) {
 		t.Errorf("Target() = %+v, want %+v; an empty projectId is left to the ProviderConfig", got, want)
 	}
 
+	if (accessor{}).HasKubeconfig(cr) {
+		t.Error("HasKubeconfig() = true before anything was fetched")
+	}
 	want.ProjectID = "p1"
 	accessor{}.SetFetched(cr, shootoidckubeconfig.Fetched{Target: want, IssuerURL: "https://issuer", Kubeconfig: "apiVersion: v1"})
 	o := cr.Status.AtProvider
 	if ptr.Deref(o.ID, "") != "p1/my-cluster/corp/kubernetes" || ptr.Deref(o.Kubeconfig, "") != "apiVersion: v1" ||
 		ptr.Deref(o.IssuerURL, "") != "https://issuer" || ptr.Deref(o.AuthenticationConfigurationName, "") != "corp-sso" || ptr.Deref(o.ProjectID, "") != "p1" {
 		t.Errorf("status.atProvider = %+v, want the fetched kubeconfig and what it was fetched for", o)
+	}
+	if !(accessor{}).HasKubeconfig(cr) {
+		t.Error("HasKubeconfig() = false after a fetch")
 	}
 }

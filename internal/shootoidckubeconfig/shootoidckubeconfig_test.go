@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/cleura/cleura-client-go/cleura"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/resource"
@@ -18,6 +19,9 @@ import (
 	"github.com/cleura/crossplane-provider-cleura/internal/clients"
 )
 
+// testKubeconfig is the kubeconfig the fakes return.
+const testKubeconfig = "apiVersion: v1"
+
 type fakeAccessor struct {
 	target  Target
 	fetched *Fetched
@@ -25,6 +29,7 @@ type fakeAccessor struct {
 
 func (a *fakeAccessor) Target(resource.Managed) (Target, error)  { return a.target, nil }
 func (a *fakeAccessor) SetFetched(_ resource.Managed, f Fetched) { a.fetched = &f }
+func (a *fakeAccessor) HasKubeconfig(resource.Managed) bool      { return a.fetched != nil }
 
 type fakeFetcher struct {
 	got Target
@@ -36,7 +41,7 @@ func (f *fakeFetcher) Fetch(_ context.Context, t Target) (Fetched, error) {
 	if f.err != nil {
 		return Fetched{}, f.err
 	}
-	return Fetched{Target: t, IssuerURL: "https://issuer", Kubeconfig: "apiVersion: v1"}, nil
+	return Fetched{Target: t, IssuerURL: "https://issuer", Kubeconfig: testKubeconfig}, nil
 }
 
 func TestObserve(t *testing.T) {
@@ -51,13 +56,13 @@ func TestObserve(t *testing.T) {
 		if !obs.ResourceExists || !obs.ResourceUpToDate {
 			t.Errorf("Observe() = %+v, want an existing, up-to-date resource", obs)
 		}
-		if string(obs.ConnectionDetails[SecretKey]) != "apiVersion: v1" {
+		if string(obs.ConnectionDetails[SecretKey]) != testKubeconfig {
 			t.Errorf("connection details = %v, want the kubeconfig under %q", obs.ConnectionDetails, SecretKey)
 		}
 		if f.got.ProjectID != "p1" {
 			t.Errorf("fetched for project %q, want the ProviderConfig's p1", f.got.ProjectID)
 		}
-		if acc.fetched == nil || acc.fetched.Kubeconfig != "apiVersion: v1" {
+		if acc.fetched == nil || acc.fetched.Kubeconfig != testKubeconfig {
 			t.Errorf("status = %+v, want the fetched kubeconfig recorded", acc.fetched)
 		}
 		if c := mg.GetCondition(xpv2.TypeReady); c.Status != corev1.ConditionTrue {
@@ -211,9 +216,25 @@ func TestAPIFetcher(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Fetch() error = %v", err)
 			}
-			if got.Kubeconfig != "apiVersion: v1" || got.IssuerURL != "https://sso.example.com/realms/kube" || got.AuthenticationConfigurationName != "corp-sso" {
+			if got.Kubeconfig != testKubeconfig || got.IssuerURL != "https://sso.example.com/realms/kube" || got.AuthenticationConfigurationName != "corp-sso" {
 				t.Errorf("Fetch() = %+v, want the kubeconfig, issuer URL and configuration", got)
 			}
 		})
+	}
+}
+
+func TestNextReconcile(t *testing.T) {
+	acc := &fakeAccessor{}
+	next := NextReconcile(acc)
+	if got := next(&fake.Managed{}, 10*time.Minute); got != time.Second {
+		t.Errorf("without a kubeconfig in the status: next = %s, want 1s", got)
+	}
+	acc.fetched = &Fetched{Kubeconfig: testKubeconfig}
+	if got := next(&fake.Managed{}, 10*time.Minute); got != 10*time.Minute {
+		t.Errorf("with a kubeconfig in the status: next = %s, want the poll interval", got)
+	}
+	acc.fetched = nil
+	if got := next(&fake.Managed{}, 500*time.Millisecond); got != 500*time.Millisecond {
+		t.Errorf("with a shorter poll interval: next = %s, want the poll interval", got)
 	}
 }

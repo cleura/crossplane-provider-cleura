@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+	"time"
 
 	capi "github.com/cleura/cleura-client-go/api"
 
@@ -56,6 +57,8 @@ type Fetched struct {
 type Accessor interface {
 	Target(mg resource.Managed) (Target, error)
 	SetFetched(mg resource.Managed, f Fetched)
+	// HasKubeconfig reports whether the status holds a kubeconfig.
+	HasKubeconfig(mg resource.Managed) bool
 }
 
 // Fetcher fetches OIDC kubeconfigs.
@@ -125,6 +128,26 @@ func (e *external) Delete(context.Context, resource.Managed) (managed.ExternalDe
 }
 
 func (e *external) Disconnect(context.Context) error { return nil }
+
+// firstPassRequeue is how soon a resource is looked at again when its status
+// holds no kubeconfig after a successful reconcile.
+const firstPassRequeue = time.Second
+
+// NextReconcile returns when an up-to-date resource is looked at again.
+//
+// On the first successful reconcile the reconciler adds its finalizer with an
+// update that replaces the object, and with it the status Observe just set.
+// Later reconciles keep the status, but would come only after the poll
+// interval, as nothing in the spec changed. Until the status holds a
+// kubeconfig, the resource is therefore looked at again right away.
+func NextReconcile(acc Accessor) func(mg resource.Managed, pollInterval time.Duration) time.Duration {
+	return func(mg resource.Managed, pollInterval time.Duration) time.Duration {
+		if !acc.HasKubeconfig(mg) && firstPassRequeue < pollInterval {
+			return firstPassRequeue
+		}
+		return pollInterval
+	}
+}
 
 // apiFetcher fetches kubeconfigs through the Cleura API, with the same checks
 // as the Terraform data source.
