@@ -82,6 +82,11 @@ spec:
                     items:
                       type: string
                     type: array
+                  authenticationConfigurationName:
+                    description: |-
+                      (String) Name of a cleura_gardener_authentication_configuration whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+                      Name of a `cleura_gardener_authentication_configuration` whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+                    type: string
                   enableHaControlPlane:
                     description: |-
                       availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
@@ -465,6 +470,11 @@ spec:
                     items:
                       type: string
                     type: array
+                  authenticationConfigurationName:
+                    description: |-
+                      (String) Name of a cleura_gardener_authentication_configuration whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+                      Name of a `cleura_gardener_authentication_configuration` whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+                    type: string
                   enableHaControlPlane:
                     description: |-
                       availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
@@ -935,6 +945,11 @@ spec:
                     items:
                       type: string
                     type: array
+                  authenticationConfigurationName:
+                    description: |-
+                      (String) Name of a cleura_gardener_authentication_configuration whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+                      Name of a `cleura_gardener_authentication_configuration` whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+                    type: string
                   cloudProfileName:
                     description: |-
                       only (Computed). Name of the Gardener CloudProfile the cluster was created against; assigned by the API and written back to state.

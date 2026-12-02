@@ -446,6 +446,10 @@ type ShootInitParameters struct {
 	// List of CIDR blocks permitted to reach the cluster's Kubernetes API server. Optional and Computed: if omitted, the API's current allowlist is read back into state. Applied in place (no replacement).
 	AllowedCidrs []*string `json:"allowedCidrs,omitempty" tf:"allowed_cidrs,omitempty"`
 
+	// (String) Name of a cleura_gardener_authentication_configuration whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+	// Name of a `cleura_gardener_authentication_configuration` whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+	AuthenticationConfigurationName *string `json:"authenticationConfigurationName,omitempty" tf:"authentication_configuration_name,omitempty"`
+
 	// availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
 	// Bool. Whether the Kubernetes control plane runs in high-availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
 	EnableHaControlPlane *bool `json:"enableHaControlPlane,omitempty" tf:"enable_ha_control_plane,omitempty"`
@@ -486,6 +490,10 @@ type ShootObservation struct {
 	// List of CIDR blocks permitted to reach the cluster's Kubernetes API server. Optional and Computed: if omitted, the API's current allowlist is read back into state. Applied in place (no replacement).
 	AllowedCidrs []*string `json:"allowedCidrs,omitempty" tf:"allowed_cidrs,omitempty"`
 
+	// (String) Name of a cleura_gardener_authentication_configuration whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+	// Name of a `cleura_gardener_authentication_configuration` whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+	AuthenticationConfigurationName *string `json:"authenticationConfigurationName,omitempty" tf:"authentication_configuration_name,omitempty"`
+
 	// only (Computed). Name of the Gardener CloudProfile the cluster was created against; assigned by the API and written back to state.
 	// Read-only (Computed). Name of the Gardener CloudProfile the cluster was created against; assigned by the API and written back to state.
 	CloudProfileName *string `json:"cloudProfileName,omitempty" tf:"cloud_profile_name,omitempty"`
@@ -524,6 +532,11 @@ type ShootParameters struct {
 	// List of CIDR blocks permitted to reach the cluster's Kubernetes API server. Optional and Computed: if omitted, the API's current allowlist is read back into state. Applied in place (no replacement).
 	// +kubebuilder:validation:Optional
 	AllowedCidrs []*string `json:"allowedCidrs,omitempty" tf:"allowed_cidrs,omitempty"`
+
+	// (String) Name of a cleura_gardener_authentication_configuration whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+	// Name of a `cleura_gardener_authentication_configuration` whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+	// +kubebuilder:validation:Optional
+	AuthenticationConfigurationName *string `json:"authenticationConfigurationName,omitempty" tf:"authentication_configuration_name,omitempty"`
 
 	// availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
 	// Bool. Whether the Kubernetes control plane runs in high-availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.

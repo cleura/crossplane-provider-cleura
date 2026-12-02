@@ -869,6 +869,11 @@ func (in *ShootInitParameters) DeepCopyInto(out *ShootInitParameters) {
 			}
 		}
 	}
+	if in.AuthenticationConfigurationName != nil {
+		in, out := &in.AuthenticationConfigurationName, &out.AuthenticationConfigurationName
+		*out = new(string)
+		**out = **in
+	}
 	if in.EnableHaControlPlane != nil {
 		in, out := &in.EnableHaControlPlane, &out.EnableHaControlPlane
 		*out = new(bool)
@@ -974,6 +979,11 @@ func (in *ShootObservation) DeepCopyInto(out *ShootObservation) {
 			}
 		}
 	}
+	if in.AuthenticationConfigurationName != nil {
+		in, out := &in.AuthenticationConfigurationName, &out.AuthenticationConfigurationName
+		*out = new(string)
+		**out = **in
+	}
 	if in.CloudProfileName != nil {
 		in, out := &in.CloudProfileName, &out.CloudProfileName
 		*out = new(string)
@@ -1046,6 +1056,11 @@ func (in *ShootParameters) DeepCopyInto(out *ShootParameters) {
 				**out = **in
 			}
 		}
+	}
+	if in.AuthenticationConfigurationName != nil {
+		in, out := &in.AuthenticationConfigurationName, &out.AuthenticationConfigurationName
+		*out = new(string)
+		**out = **in
 	}
 	if in.EnableHaControlPlane != nil {
 		in, out := &in.EnableHaControlPlane, &out.EnableHaControlPlane
