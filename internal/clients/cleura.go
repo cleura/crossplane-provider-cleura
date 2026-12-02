@@ -43,18 +43,9 @@ func TerraformSetupBuilder(version, providerSource, providerVersion string, fram
 			FrameworkProvider: frameworkProvider,
 		}
 
-		pcSpec, err := resolveProviderConfig(ctx, client, mg)
+		creds, err := GetCredentials(ctx, client, mg)
 		if err != nil {
-			return terraform.Setup{}, errors.Wrap(err, "cannot resolve provider config")
-		}
-
-		data, err := resource.CommonCredentialExtractor(ctx, pcSpec.Credentials.Source, client, pcSpec.Credentials.CommonCredentialSelectors)
-		if err != nil {
-			return ps, errors.Wrap(err, errExtractCredentials)
-		}
-		creds := map[string]string{}
-		if err := json.Unmarshal(data, &creds); err != nil {
-			return ps, errors.Wrap(err, errUnmarshalCredentials)
+			return terraform.Setup{}, err
 		}
 
 		// Set credentials in Terraform provider configuration. The provider's
@@ -70,6 +61,25 @@ func TerraformSetupBuilder(version, providerSource, providerVersion string, fram
 		}
 		return ps, nil
 	}
+}
+
+// GetCredentials returns the settings in the credentials of the managed
+// resource's ProviderConfig, keyed as in credentialKeys, and records that the
+// resource uses the ProviderConfig.
+func GetCredentials(ctx context.Context, kube client.Client, mg resource.Managed) (map[string]string, error) {
+	pcSpec, err := resolveProviderConfig(ctx, kube, mg)
+	if err != nil {
+		return nil, errors.Wrap(err, "cannot resolve provider config")
+	}
+	data, err := resource.CommonCredentialExtractor(ctx, pcSpec.Credentials.Source, kube, pcSpec.Credentials.CommonCredentialSelectors)
+	if err != nil {
+		return nil, errors.Wrap(err, errExtractCredentials)
+	}
+	creds := map[string]string{}
+	if err := json.Unmarshal(data, &creds); err != nil {
+		return nil, errors.Wrap(err, errUnmarshalCredentials)
+	}
+	return creds, nil
 }
 
 func toSharedPCSpec(pc *clusterv1beta1.ProviderConfig) (*namespacedv1beta1.ProviderConfigSpec, error) {

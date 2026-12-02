@@ -44,7 +44,9 @@ import (
 	"github.com/cleura/crossplane-provider-cleura/config"
 	"github.com/cleura/crossplane-provider-cleura/internal/clients"
 	controllerCluster "github.com/cleura/crossplane-provider-cleura/internal/controller/cluster"
+	shootKubeconfigCluster "github.com/cleura/crossplane-provider-cleura/internal/controller/cluster/gardener/shootkubeconfig"
 	controllerNamespaced "github.com/cleura/crossplane-provider-cleura/internal/controller/namespaced"
+	shootKubeconfigNamespaced "github.com/cleura/crossplane-provider-cleura/internal/controller/namespaced/gardener/shootkubeconfig"
 	"github.com/cleura/crossplane-provider-cleura/internal/features"
 	"github.com/cleura/crossplane-provider-cleura/internal/version"
 )
@@ -267,10 +269,15 @@ func main() {
 		}), "Cannot setup CRD gate")
 		kingpin.FatalIfError(controllerCluster.SetupGated(mgr, clusterOpts), "Cannot setup cluster-scoped Cleura controllers")
 		kingpin.FatalIfError(controllerNamespaced.SetupGated(mgr, namespacedOpts), "Cannot setup namespaced Cleura controllers")
+		// Hand-written kinds are not in the generated setup lists.
+		kingpin.FatalIfError(shootKubeconfigCluster.SetupGated(mgr, clusterOpts), "Cannot setup the cluster-scoped ShootKubeconfig controller")
+		kingpin.FatalIfError(shootKubeconfigNamespaced.SetupGated(mgr, namespacedOpts), "Cannot setup the namespaced ShootKubeconfig controller")
 	} else {
 		log.Info("Provider has missing RBAC permissions for watching CRDs, controller SafeStart capability will be disabled")
 		kingpin.FatalIfError(controllerCluster.Setup(mgr, clusterOpts), "Cannot setup cluster-scoped Cleura controllers")
 		kingpin.FatalIfError(controllerNamespaced.Setup(mgr, namespacedOpts), "Cannot setup namespaced Cleura controllers")
+		kingpin.FatalIfError(shootKubeconfigCluster.Setup(mgr, clusterOpts), "Cannot setup the cluster-scoped ShootKubeconfig controller")
+		kingpin.FatalIfError(shootKubeconfigNamespaced.Setup(mgr, namespacedOpts), "Cannot setup the namespaced ShootKubeconfig controller")
 	}
 
 	kingpin.FatalIfError(mgr.Start(ctrl.SetupSignalHandler()), "Cannot start controller manager")
