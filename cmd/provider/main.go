@@ -45,8 +45,10 @@ import (
 	"github.com/cleura/crossplane-provider-cleura/internal/clients"
 	controllerCluster "github.com/cleura/crossplane-provider-cleura/internal/controller/cluster"
 	shootKubeconfigCluster "github.com/cleura/crossplane-provider-cleura/internal/controller/cluster/gardener/shootkubeconfig"
+	shootOIDCKubeconfigCluster "github.com/cleura/crossplane-provider-cleura/internal/controller/cluster/gardener/shootoidckubeconfig"
 	controllerNamespaced "github.com/cleura/crossplane-provider-cleura/internal/controller/namespaced"
 	shootKubeconfigNamespaced "github.com/cleura/crossplane-provider-cleura/internal/controller/namespaced/gardener/shootkubeconfig"
+	shootOIDCKubeconfigNamespaced "github.com/cleura/crossplane-provider-cleura/internal/controller/namespaced/gardener/shootoidckubeconfig"
 	"github.com/cleura/crossplane-provider-cleura/internal/features"
 	"github.com/cleura/crossplane-provider-cleura/internal/version"
 )
@@ -272,12 +274,16 @@ func main() {
 		// Hand-written kinds are not in the generated setup lists.
 		kingpin.FatalIfError(shootKubeconfigCluster.SetupGated(mgr, clusterOpts), "Cannot setup the cluster-scoped ShootKubeconfig controller")
 		kingpin.FatalIfError(shootKubeconfigNamespaced.SetupGated(mgr, namespacedOpts), "Cannot setup the namespaced ShootKubeconfig controller")
+		kingpin.FatalIfError(shootOIDCKubeconfigCluster.SetupGated(mgr, clusterOpts), "Cannot setup the cluster-scoped ShootOIDCKubeconfig controller")
+		kingpin.FatalIfError(shootOIDCKubeconfigNamespaced.SetupGated(mgr, namespacedOpts), "Cannot setup the namespaced ShootOIDCKubeconfig controller")
 	} else {
 		log.Info("Provider has missing RBAC permissions for watching CRDs, controller SafeStart capability will be disabled")
 		kingpin.FatalIfError(controllerCluster.Setup(mgr, clusterOpts), "Cannot setup cluster-scoped Cleura controllers")
 		kingpin.FatalIfError(controllerNamespaced.Setup(mgr, namespacedOpts), "Cannot setup namespaced Cleura controllers")
 		kingpin.FatalIfError(shootKubeconfigCluster.Setup(mgr, clusterOpts), "Cannot setup the cluster-scoped ShootKubeconfig controller")
 		kingpin.FatalIfError(shootKubeconfigNamespaced.Setup(mgr, namespacedOpts), "Cannot setup the namespaced ShootKubeconfig controller")
+		kingpin.FatalIfError(shootOIDCKubeconfigCluster.Setup(mgr, clusterOpts), "Cannot setup the cluster-scoped ShootOIDCKubeconfig controller")
+		kingpin.FatalIfError(shootOIDCKubeconfigNamespaced.Setup(mgr, namespacedOpts), "Cannot setup the namespaced ShootOIDCKubeconfig controller")
 	}
 
 	kingpin.FatalIfError(mgr.Start(ctrl.SetupSignalHandler()), "Cannot start controller manager")

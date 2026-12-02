@@ -6,82 +6,41 @@ import (
 	"time"
 
 	capi "github.com/cleura/cleura-client-go/api"
-	"github.com/crossplane/crossplane-runtime/v2/pkg/event"
-	xpfeature "github.com/crossplane/crossplane-runtime/v2/pkg/feature"
-	"github.com/crossplane/crossplane-runtime/v2/pkg/ratelimiter"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/reconciler/managed"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/resource"
-	"github.com/crossplane/crossplane-runtime/v2/pkg/statemetrics"
 	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
 	tjcontroller "github.com/crossplane/upjet/v2/pkg/controller"
 	"github.com/pkg/errors"
-	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/util/sets"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/cleura/crossplane-provider-cleura/internal/clients"
-	"github.com/cleura/crossplane-provider-cleura/internal/features"
+	"github.com/cleura/crossplane-provider-cleura/internal/handwritten"
 )
 
 // Kind describes one scope's ShootKubeconfig API types.
 type Kind struct {
-	GVK      schema.GroupVersionKind
-	Object   client.Object
-	List     resource.ManagedList
+	handwritten.Kind
 	Accessor Accessor
+}
+
+func (k Kind) options(mgr ctrl.Manager) handwritten.Options {
+	return handwritten.Options{
+		Connector:          &connector{kube: mgr.GetClient(), acc: k.Accessor},
+		Reconciler:         []managed.ReconcilerOption{managed.WithPollIntervalHook(NextReconcile(k.Accessor, time.Now))},
+		ManagementPolicies: managed.WithReconcilerSupportedManagementPolicies(supportedManagementPolicies()),
+	}
 }
 
 // Setup adds a controller that reconciles the kind's managed resources.
 func Setup(mgr ctrl.Manager, o tjcontroller.Options, k Kind) error {
-	name := managed.ControllerName(k.GVK.String())
-	opts := []managed.ReconcilerOption{
-		managed.WithExternalConnector(&connector{kube: mgr.GetClient(), acc: k.Accessor}),
-		managed.WithLogger(o.Logger.WithValues("controller", name)),
-		// As in the generated controllers: crossplane-runtime's recorder
-		// still takes the old events API.
-		managed.WithRecorder(event.NewAPIRecorder(mgr.GetEventRecorderFor(name))), //nolint:staticcheck // see above
-		// The external name has no meaning here: nothing in Cleura can be
-		// looked up by it.
-		managed.WithInitializers(),
-		managed.WithPollInterval(o.PollInterval),
-		managed.WithPollIntervalHook(NextReconcile(k.Accessor, time.Now)),
-	}
-	if o.Features.Enabled(features.EnableBetaManagementPolicies) {
-		opts = append(opts,
-			managed.WithManagementPolicies(),
-			managed.WithReconcilerSupportedManagementPolicies(supportedManagementPolicies()))
-	}
-	if o.MetricOptions != nil {
-		opts = append(opts, managed.WithMetricRecorder(o.MetricOptions.MRMetrics))
-	}
-	if o.MetricOptions != nil && o.MetricOptions.MRStateMetrics != nil {
-		r := statemetrics.NewMRStateRecorder(mgr.GetClient(), o.Logger, o.MetricOptions.MRStateMetrics, k.List, o.MetricOptions.PollStateMetricInterval)
-		if err := mgr.Add(r); err != nil {
-			return errors.Wrapf(err, "cannot register MR state metrics recorder for %s", k.GVK.Kind)
-		}
-	}
-	if o.Features.Enabled(xpfeature.EnableAlphaChangeLogs) {
-		opts = append(opts, managed.WithChangeLogger(o.ChangeLogOptions.ChangeLogger))
-	}
-
-	r := managed.NewReconciler(mgr, resource.ManagedKind(k.GVK), opts...)
-	return ctrl.NewControllerManagedBy(mgr).
-		Named(name).
-		WithOptions(o.ForControllerRuntime()).
-		WithEventFilter(resource.DesiredStateChanged()).
-		For(k.Object).
-		Complete(ratelimiter.NewReconciler(name, r, o.GlobalRateLimiter))
+	return handwritten.Setup(mgr, o, k.Kind, k.options(mgr))
 }
 
 // SetupGated adds the controller once the kind's CRD is installed.
 func SetupGated(mgr ctrl.Manager, o tjcontroller.Options, k Kind) error {
-	o.Gate.Register(func() {
-		if err := Setup(mgr, o, k); err != nil {
-			mgr.GetLogger().Error(err, "unable to setup reconciler", "gvk", k.GVK.String())
-		}
-	}, k.GVK)
-	return nil
+	return handwritten.SetupGated(mgr, o, k.Kind, k.options(mgr))
 }
 
 // supportedManagementPolicies are the policies that make sense for a

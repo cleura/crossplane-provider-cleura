@@ -14,13 +14,16 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 
 	"github.com/cleura/crossplane-provider-cleura/apis/namespaced/gardener/v1alpha1"
+	"github.com/cleura/crossplane-provider-cleura/internal/handwritten"
 	"github.com/cleura/crossplane-provider-cleura/internal/shootkubeconfig"
 )
 
 var kind = shootkubeconfig.Kind{
-	GVK:      v1alpha1.ShootKubeconfig_GroupVersionKind,
-	Object:   &v1alpha1.ShootKubeconfig{},
-	List:     &v1alpha1.ShootKubeconfigList{},
+	Kind: handwritten.Kind{
+		GVK:    v1alpha1.ShootKubeconfig_GroupVersionKind,
+		Object: &v1alpha1.ShootKubeconfig{},
+		List:   &v1alpha1.ShootKubeconfigList{},
+	},
 	Accessor: accessor{},
 }
 
