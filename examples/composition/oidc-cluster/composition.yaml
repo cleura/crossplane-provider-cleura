@@ -1,0 +1,103 @@
+# Composes the cluster, its authentication configuration, and the OIDC
+# kubeconfig, and copies the kubeconfig into the composite's status.
+#
+# The ShootOIDCKubeconfig waits for both through its references: they resolve
+# only once the Shoot and the AuthenticationConfiguration are Ready.
+#
+# An AuthenticationConfiguration belongs to the whole Cleura account, so its
+# name, taken from the composite's name, must be unique across namespaces.
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: oidcclusters.cleura.platform.example.org
+spec:
+  compositeTypeRef:
+    apiVersion: platform.example.org/v1alpha1
+    kind: OIDCCluster
+  mode: Pipeline
+  pipeline:
+  - step: compose
+    functionRef:
+      name: function-patch-and-transform
+    input:
+      apiVersion: pt.fn.crossplane.io/v1beta1
+      kind: Resources
+      resources:
+      - name: authentication-configuration
+        base:
+          apiVersion: gardener.cleura.m.crossplane.io/v1alpha1
+          kind: AuthenticationConfiguration
+          spec:
+            forProvider:
+              issuers:
+                corp:
+                  url: ""
+                  audiences: [""]
+                  claimMappings:
+                    username:
+                      claim: preferred_username
+                    groups:
+                      claim: groups
+        patches:
+        - type: FromCompositeFieldPath
+          fromFieldPath: metadata.name
+          toFieldPath: metadata.name
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.issuerURL
+          toFieldPath: spec.forProvider.issuers[corp].url
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.clientID
+          toFieldPath: spec.forProvider.issuers[corp].audiences[0]
+      - name: shoot
+        base:
+          apiVersion: gardener.cleura.m.crossplane.io/v1alpha1
+          kind: Shoot
+          spec:
+            forProvider:
+              shootProvider:
+                infrastructureConfig:
+                  floatingPoolName: ext-net
+                loadBalancerProvider: amphora
+                workers:
+                - name: default
+                  machine:
+                    type: b.2c4gb
+                    imageName: gardenlinux
+                  volumeSize: 50Gi
+        patches:
+        - type: FromCompositeFieldPath
+          fromFieldPath: metadata.name
+          toFieldPath: metadata.name
+        - type: FromCompositeFieldPath
+          fromFieldPath: metadata.name
+          toFieldPath: spec.forProvider.authenticationConfigurationNameRef.name
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.kubernetesVersion
+          toFieldPath: spec.forProvider.kubernetesVersion
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.workers.minimum
+          toFieldPath: spec.forProvider.shootProvider.workers[0].minimum
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.workers.maximum
+          toFieldPath: spec.forProvider.shootProvider.workers[0].maximum
+      - name: oidc-kubeconfig
+        base:
+          apiVersion: gardener.cleura.m.crossplane.io/v1alpha1
+          kind: ShootOIDCKubeconfig
+          spec:
+            forProvider:
+              issuerAlias: corp
+              audience: ""
+        patches:
+        - type: FromCompositeFieldPath
+          fromFieldPath: metadata.name
+          toFieldPath: spec.forProvider.shootNameRef.name
+        - type: FromCompositeFieldPath
+          fromFieldPath: metadata.name
+          toFieldPath: spec.forProvider.authenticationConfigurationNameRef.name
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.clientID
+          toFieldPath: spec.forProvider.audience
+        - type: ToCompositeFieldPath
+          fromFieldPath: status.atProvider.kubeconfig
+          toFieldPath: status.kubeconfig

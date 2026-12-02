@@ -8,7 +8,10 @@ API.
 ## Resources
 
 Most kinds are generated from the [Cleura Terraform provider](https://github.com/cleura/terraform-provider-cleura).
-`ShootKubeconfig`, which keeps an admin kubeconfig for a Gardener cluster in a Secret, is hand-written; see [docs/shoot-kubeconfig.md](docs/shoot-kubeconfig.md).
+Two kinds are hand-written:
+
+- `ShootKubeconfig` keeps an admin kubeconfig for a Gardener cluster in a Secret; see [docs/shoot-kubeconfig.md](docs/shoot-kubeconfig.md).
+- `ShootOIDCKubeconfig` keeps the kubeconfig that signs people in to a Gardener cluster through an OIDC issuer; see [docs/shoot-oidc-kubeconfig.md](docs/shoot-oidc-kubeconfig.md).
 
 ## Getting Started
 
