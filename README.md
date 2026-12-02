@@ -12,9 +12,7 @@ Most kinds are generated from the [Cleura Terraform provider](https://github.com
 
 ## Getting Started
 
-This cleura serves as a starting point for generating a new [Crossplane Provider](https://docs.crossplane.io/latest/packages/providers/) using the [`upjet`](https://github.com/crossplane/upjet) tooling. Please follow the guide linked below to generate a new Provider:
-
-https://github.com/crossplane/upjet/blob/main/docs/generating-a-provider.md
+[docs/getting-started.md](docs/getting-started.md) covers installing the provider, the Cleura user it needs, and how to give it credentials.
 
 ## Developing
 
