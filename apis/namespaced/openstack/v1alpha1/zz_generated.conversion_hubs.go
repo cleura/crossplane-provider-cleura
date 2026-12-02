@@ -14,3 +14,6 @@ func (tr *RoleAssignment) Hub() {}
 
 // Hub marks this type as a conversion hub.
 func (tr *User) Hub() {}
+
+// Hub marks this type as a conversion hub.
+func (tr *VolumeRecoveryService) Hub() {}

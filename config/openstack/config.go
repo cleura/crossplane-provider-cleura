@@ -31,4 +31,15 @@ func Configure(p *ujconfig.Provider) {
 			TerraformName: "cleura_openstack_project",
 		}
 	})
+
+	p.AddResourceConfigurator("cleura_openstack_volume_recovery_service", func(r *ujconfig.Resource) {
+		r.ShortGroup = "openstack"
+		r.Kind = "VolumeRecoveryService"
+		// Deleting waits up to 30 minutes for the service to stop, so the
+		// volume can be deleted afterwards.
+		r.UseAsync = true
+		r.References["project_id"] = ujconfig.Reference{
+			TerraformName: "cleura_openstack_project",
+		}
+	})
 }

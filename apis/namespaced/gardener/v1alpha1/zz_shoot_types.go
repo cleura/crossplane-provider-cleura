@@ -448,7 +448,16 @@ type ShootInitParameters struct {
 
 	// (String) Name of a cleura_gardener_authentication_configuration whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
 	// Name of a `cleura_gardener_authentication_configuration` whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+	// +crossplane:generate:reference:type=github.com/cleura/crossplane-provider-cleura/apis/namespaced/gardener/v1alpha1.AuthenticationConfiguration
 	AuthenticationConfigurationName *string `json:"authenticationConfigurationName,omitempty" tf:"authentication_configuration_name,omitempty"`
+
+	// Reference to a AuthenticationConfiguration in gardener to populate authenticationConfigurationName.
+	// +kubebuilder:validation:Optional
+	AuthenticationConfigurationNameRef *v2.NamespacedReference `json:"authenticationConfigurationNameRef,omitempty" tf:"-"`
+
+	// Selector for a AuthenticationConfiguration in gardener to populate authenticationConfigurationName.
+	// +kubebuilder:validation:Optional
+	AuthenticationConfigurationNameSelector *v2.NamespacedSelector `json:"authenticationConfigurationNameSelector,omitempty" tf:"-"`
 
 	// availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
 	// Bool. Whether the Kubernetes control plane runs in high-availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
@@ -535,8 +544,17 @@ type ShootParameters struct {
 
 	// (String) Name of a cleura_gardener_authentication_configuration whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
 	// Name of a `cleura_gardener_authentication_configuration` whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+	// +crossplane:generate:reference:type=github.com/cleura/crossplane-provider-cleura/apis/namespaced/gardener/v1alpha1.AuthenticationConfiguration
 	// +kubebuilder:validation:Optional
 	AuthenticationConfigurationName *string `json:"authenticationConfigurationName,omitempty" tf:"authentication_configuration_name,omitempty"`
+
+	// Reference to a AuthenticationConfiguration in gardener to populate authenticationConfigurationName.
+	// +kubebuilder:validation:Optional
+	AuthenticationConfigurationNameRef *v2.NamespacedReference `json:"authenticationConfigurationNameRef,omitempty" tf:"-"`
+
+	// Selector for a AuthenticationConfiguration in gardener to populate authenticationConfigurationName.
+	// +kubebuilder:validation:Optional
+	AuthenticationConfigurationNameSelector *v2.NamespacedSelector `json:"authenticationConfigurationNameSelector,omitempty" tf:"-"`
 
 	// availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
 	// Bool. Whether the Kubernetes control plane runs in high-availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
