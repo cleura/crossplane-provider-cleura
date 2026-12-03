@@ -36,24 +36,37 @@ func NewAPI(ctx context.Context, kube client.Client, mg resource.Managed) (*API,
 
 func newAPI(creds map[string]string) (*API, error) {
 	var missing []string
-	for _, k := range []string{"cloud", "region", "username", "token"} {
+	for _, k := range []string{"cloud", "region", "username"} {
 		if creds[k] == "" {
 			missing = append(missing, k)
 		}
 	}
+	if creds["token"] == "" {
+		missing = append(missing, "password (or token)")
+	}
 	if len(missing) > 0 {
 		return nil, errors.Errorf("the ProviderConfig credentials lack %s", strings.Join(missing, ", "))
 	}
-	url := creds["url"]
-	if url == "" {
-		var err error
-		if url, err = cleura.DefaultAPIURL(creds["cloud"]); err != nil {
-			return nil, errors.Wrap(err, "cannot choose the Cleura API URL; set url in the ProviderConfig credentials")
-		}
+	url, err := apiURL(creds)
+	if err != nil {
+		return nil, err
 	}
 	c, err := cleura.NewClientWithCredentials(url, creds["username"], creds["token"])
 	if err != nil {
 		return nil, errors.Wrap(err, "cannot create the Cleura API client")
 	}
 	return &API{Client: c, Cloud: creds["cloud"], Region: creds["region"], ProjectID: creds["project_id"]}, nil
+}
+
+// apiURL returns the API URL of the credentials: url if set, otherwise the
+// known URL of the cloud.
+func apiURL(creds map[string]string) (string, error) {
+	if u := creds["url"]; u != "" {
+		return u, nil
+	}
+	u, err := cleura.DefaultAPIURL(creds["cloud"])
+	if err != nil {
+		return "", errors.Wrap(err, "cannot choose the Cleura API URL; set url in the ProviderConfig credentials")
+	}
+	return u, nil
 }

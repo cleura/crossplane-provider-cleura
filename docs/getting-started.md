@@ -4,7 +4,7 @@ This guide installs the provider, gives it a Cleura user to act as, and creates 
 
 ## 1. The Cleura user
 
-The provider calls the Cleura REST API as a Cleura account user, with that user's username and API token.
+The provider calls the Cleura REST API as a Cleura account user: it logs in with that user's username and password, and logs in again by itself whenever its token expires.
 Create a dedicated user for it in the Cleura Control Panel rather than using a person's account:
 its privileges and IP restrictions can then be set for the provider alone, and nobody's logout or password change breaks it.
 
@@ -15,22 +15,14 @@ That user also had Users: Full, Monitoring: Full and Invoice: Read, and was not 
 The minimum privileges for the other kinds (projects, OpenStack users and role assignments, authentication configurations and the volume recovery service) have not been verified yet, nor whether OpenStack Full granted on a single project is enough.
 Check a user's privileges with `cleura user get <username>`.
 
-**Two-factor authentication.**
-The provider never logs in; it only uses a token you give it (see step 3).
-How you get that token depends on the user's second factor:
-
-| User's 2FA | How to get a token |
-| --- | --- |
-| None | `cleura login`, interactively, or non-interactively with `CLEURA_API_PASSWORD` set. |
-| SMS | `cleura login` from an interactive terminal; it prompts for the code. |
-| WebAuthn | Create an API token in the Control Panel, and store it with `cleura login --token-stdin`. |
-
-To refresh the token automatically, from a job (step 3), the user must be single-factor, because only then can a login run without a person.
-Protect such a user with IP restrictions instead.
+**No two-factor authentication.**
+The provider logs in without a person, so the user must not have two-factor authentication (SMS or WebAuthn).
+Protect it with IP restrictions instead.
+If your organization requires two-factor authentication on every user, give the provider a token instead of a password; see [Using a token instead of a password](#using-a-token-instead-of-a-password).
 
 **IP restrictions.**
 If the user has IP restrictions, the API refuses every call that does not come from an allowed address.
-Allow the egress addresses of the Kubernetes cluster that runs the provider, and of wherever the token is refreshed.
+Allow the egress addresses of the Kubernetes cluster that runs the provider.
 
 ## 2. Install Crossplane and the provider
 
@@ -57,7 +49,7 @@ The provider reads its credentials from a Secret that holds one JSON document:
   "region": "Sto2",
   "project_id": "<OpenStack project ID>",
   "username": "<Cleura username>",
-  "token": "<API token>"
+  "password": "<password>"
 }
 ```
 
@@ -68,25 +60,25 @@ The provider reads its credentials from a Secret that holds one JSON document:
 | `region` | yes | The region, such as `Sto2`. It is case-sensitive: use it exactly as Cleura spells it. |
 | `project_id` | yes | The OpenStack project that resources go into unless they name another one. |
 | `username` | yes | The Cleura user from step 1. |
-| `token` | yes | An API token for that user. |
+| `password` | yes, or `token` | The user's password. The provider logs in with it, and again whenever its token expires. If both are set, the password is used. |
+| `token` | only without `password` | An API token for the user; see [Using a token instead of a password](#using-a-token-instead-of-a-password). |
 
-### Create the Secret from the cleura CLI
+### Create the Secret
 
-Log in once as the provider's user, in a profile of its own, then turn the stored credentials into the Secret.
-The token goes straight from the CLI into the cluster and is never printed:
+The password is read from the terminal without being shown, and goes straight into the cluster:
 
 ```console
-cleura login --profile crossplane -u <username> --region Sto2 --project-id <project ID>
-
-cleura config get-credentials --profile crossplane \
-  | jq -c '{cloud, region, project_id, username, token}
-           + (if .cloud == "public" or .cloud == "compliant" then {} else {url: .endpoint} end)' \
+read -rs CLEURA_PASSWORD
+jq -nc --arg password "$CLEURA_PASSWORD" \
+  '{cloud: "public", region: "Sto2", project_id: "<project ID>", username: "<username>", password: $password}' \
   | kubectl create secret generic example-creds -n crossplane-system \
       --from-file=credentials=/dev/stdin --dry-run=client -o yaml \
   | kubectl apply -f -
+unset CLEURA_PASSWORD
 ```
 
-The same command updates the Secret when it is run again.
+For a private cloud, add `url: "<API URL>"` and set `cloud` to its name.
+The same command updates the Secret when it is run again, for example after the password is changed.
 
 ### Point a ProviderConfig at the Secret
 
@@ -111,16 +103,33 @@ A namespaced `ProviderConfig` in the same group serves only resources in its own
 Cluster-scoped resources use `ProviderConfig` in the `cleura.crossplane.io` group.
 All three are in [`examples/namespaced/providerconfig`](../examples/namespaced/providerconfig) and [`examples/cluster/providerconfig`](../examples/cluster/providerconfig).
 
-### Keep the token fresh
+### How the provider stays logged in
 
-Cleura API tokens are short-lived (the Terraform provider warns about tokens older than 20 hours), and the API has no long-lived credential such as an API key or a service account.
-When the token expires, every resource stops reconciling with an authentication error until the Secret holds a new one.
-The provider reads the Secret on every reconcile, so updating it is all that is needed; nothing has to be restarted.
+The provider logs in once for each set of credentials and shares the token among all resources that use them.
+Cleura invalidates a token after one hour without use, and the provider checks its token at most once a minute; when the API no longer accepts it, the provider logs in again.
+So the provider stays logged in through restarts, upgrades and quiet periods, such as a ProviderConfig without resources.
 
-- By hand: run `cleura login --profile crossplane` and the Secret command above again.
-- Automatically: run both on a schedule, at least every few hours, for example from a CI pipeline, with the password of a single-factor user in `CLEURA_API_PASSWORD`.
-  `cleura login` reads it without prompting.
+If a login is refused, because of a wrong password or a user with two-factor authentication, the affected resources show the reason with `SYNCED False`.
+The provider then waits five minutes before trying the same password again, so a wrong password cannot lock the user; a changed password in the Secret is tried right away.
 
+### Using a token instead of a password
+
+Users with two-factor authentication cannot log in without a person, so for them, put a `token` in the Secret instead of `password`:
+
+```console
+cleura login --profile crossplane -u <username> --region Sto2 --project-id <project ID>
+
+cleura config get-credentials --profile crossplane \
+  | jq -c '{cloud, region, project_id, username, token}
+           + (if .cloud == "public" or .cloud == "compliant" then {} else {url: .endpoint} end)' \
+  | kubectl create secret generic example-creds -n crossplane-system \
+      --from-file=credentials=/dev/stdin --dry-run=client -o yaml \
+  | kubectl apply -f -
+```
+
+The token stays valid as long as the provider uses it at least once an hour, which it does while it runs and has resources to reconcile.
+After an hour without use, for example while the provider is stopped, the token is invalid: every resource then shows an authentication error until the Secret holds a new one.
+Run both commands again to replace it; the provider reads the Secret on every reconcile, so nothing has to be restarted.
 
 ## 4. Create a resource
 

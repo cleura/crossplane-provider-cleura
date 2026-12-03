@@ -25,7 +25,7 @@ func TestNewAPI(t *testing.T) {
 		"DefaultURLForPublicCloud": {creds: full, wantURL: "https://rest.cleura.cloud/"},
 		"ExplicitURL":              {creds: with("url", "https://example.test"), wantURL: "https://example.test/"},
 		"PrivateCloudWithoutURL":   {creds: with("cloud", "private"), wantErr: "set url"},
-		"MissingToken":             {creds: with("token", ""), wantErr: "lack token"},
+		"MissingToken":             {creds: with("token", ""), wantErr: "lack password (or token)"},
 		"MissingRegion":            {creds: with("region", ""), wantErr: "lack region"},
 	}
 	for name, tc := range cases {

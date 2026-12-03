@@ -25,9 +25,11 @@ const (
 	errUnmarshalCredentials = "cannot unmarshal cleura credentials as JSON"
 )
 
-// credentialKeys are the keys read from the ProviderConfig credentials JSON.
-// Each is passed to the Terraform provider configuration attribute of the
-// same name; keys that are absent or empty stay unset.
+// credentialKeys are the keys of the ProviderConfig credentials JSON that are
+// passed to the Terraform provider configuration attribute of the same name;
+// keys that are absent or empty stay unset. The credentials may hold a
+// password instead of a token: the provider then logs in itself, and passes
+// the resulting token (see withToken).
 var credentialKeys = []string{"cloud", "region", "url", "project_id", "username", "token"}
 
 // TerraformSetupBuilder builds Terraform a terraform.SetupFn function which
@@ -79,6 +81,31 @@ func GetCredentials(ctx context.Context, kube client.Client, mg resource.Managed
 	if err := json.Unmarshal(data, &creds); err != nil {
 		return nil, errors.Wrap(err, errUnmarshalCredentials)
 	}
+	return withToken(ctx, tokens, creds)
+}
+
+// withToken replaces a password in the credentials with a token: the one the
+// provider holds for the user while the API accepts it, or a new one from a
+// login. A password takes precedence over a token. Credentials without a
+// password are returned as they are.
+func withToken(ctx context.Context, src *tokenSource, creds map[string]string) (map[string]string, error) {
+	password := creds["password"]
+	if password == "" {
+		return creds, nil
+	}
+	delete(creds, "password")
+	if creds["username"] == "" {
+		return nil, errors.New("the ProviderConfig credentials hold a password but no username")
+	}
+	url, err := apiURL(creds)
+	if err != nil {
+		return nil, err
+	}
+	token, err := src.Token(ctx, url, creds["username"], password)
+	if err != nil {
+		return nil, err
+	}
+	creds["token"] = token
 	return creds, nil
 }
 
