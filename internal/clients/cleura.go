@@ -25,12 +25,15 @@ const (
 	errUnmarshalCredentials = "cannot unmarshal cleura credentials as JSON"
 )
 
+// keyUsername is the credentials key of the Cleura username.
+const keyUsername = "username"
+
 // credentialKeys are the keys of the ProviderConfig credentials JSON that are
 // passed to the Terraform provider configuration attribute of the same name;
 // keys that are absent or empty stay unset. The credentials may hold a
 // password instead of a token: the provider then logs in itself, and passes
 // the resulting token (see withToken).
-var credentialKeys = []string{"cloud", "region", "url", "project_id", "username", "token"}
+var credentialKeys = []string{"cloud", "region", "url", "project_id", keyUsername, "token"}
 
 // TerraformSetupBuilder builds Terraform a terraform.SetupFn function which
 // returns Terraform provider setup configuration
@@ -94,14 +97,14 @@ func withToken(ctx context.Context, src *tokenSource, creds map[string]string) (
 		return creds, nil
 	}
 	delete(creds, "password")
-	if creds["username"] == "" {
+	if creds[keyUsername] == "" {
 		return nil, errors.New("the ProviderConfig credentials hold a password but no username")
 	}
 	url, err := apiURL(creds)
 	if err != nil {
 		return nil, err
 	}
-	token, err := src.Token(ctx, url, creds["username"], password)
+	token, err := src.Token(ctx, url, creds[keyUsername], password)
 	if err != nil {
 		return nil, err
 	}

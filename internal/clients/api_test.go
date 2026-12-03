@@ -8,7 +8,7 @@ import (
 )
 
 func TestNewAPI(t *testing.T) {
-	full := map[string]string{"cloud": "public", "region": "sto2", "username": "u", "token": "t", "project_id": "p"}
+	full := map[string]string{"cloud": "public", "region": "sto2", keyUsername: "u", "token": "t", "project_id": "p"}
 	with := func(k, v string) map[string]string {
 		m := map[string]string{}
 		for key, val := range full {

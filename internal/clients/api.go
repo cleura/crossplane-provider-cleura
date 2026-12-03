@@ -36,7 +36,7 @@ func NewAPI(ctx context.Context, kube client.Client, mg resource.Managed) (*API,
 
 func newAPI(creds map[string]string) (*API, error) {
 	var missing []string
-	for _, k := range []string{"cloud", "region", "username"} {
+	for _, k := range []string{"cloud", "region", keyUsername} {
 		if creds[k] == "" {
 			missing = append(missing, k)
 		}
@@ -51,7 +51,7 @@ func newAPI(creds map[string]string) (*API, error) {
 	if err != nil {
 		return nil, err
 	}
-	c, err := cleura.NewClientWithCredentials(url, creds["username"], creds["token"])
+	c, err := cleura.NewClientWithCredentials(url, creds[keyUsername], creds["token"])
 	if err != nil {
 		return nil, errors.Wrap(err, "cannot create the Cleura API client")
 	}

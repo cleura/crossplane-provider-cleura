@@ -202,7 +202,7 @@ func TestWithToken(t *testing.T) {
 	s := testSource(&clock{t: time.Unix(0, 0)})
 
 	t.Run("PasswordBecomesToken", func(t *testing.T) {
-		creds, err := withToken(context.Background(), s, map[string]string{"cloud": "public", "url": url, "username": "u", "password": "pw", "token": "old"})
+		creds, err := withToken(context.Background(), s, map[string]string{"cloud": "public", "url": url, keyUsername: "u", "password": "pw", "token": "old"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -211,7 +211,7 @@ func TestWithToken(t *testing.T) {
 		}
 	})
 	t.Run("TokenWithoutPasswordIsKept", func(t *testing.T) {
-		creds, err := withToken(context.Background(), s, map[string]string{"username": "u", "token": "mine"})
+		creds, err := withToken(context.Background(), s, map[string]string{keyUsername: "u", "token": "mine"})
 		if err != nil || creds["token"] != "mine" {
 			t.Errorf("withToken() = %v, %v; want the token unchanged", creds, err)
 		}
