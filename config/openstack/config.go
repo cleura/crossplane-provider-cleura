@@ -1,6 +1,10 @@
 package openstack
 
 import (
+	"encoding/json"
+	"strings"
+
+	"github.com/crossplane/crossplane-runtime/v2/pkg/fieldpath"
 	ujconfig "github.com/crossplane/upjet/v2/pkg/config"
 )
 
@@ -19,11 +23,23 @@ func Configure(p *ujconfig.Provider) {
 		// passwordSecretRef instead.
 		delete(r.TerraformResource.Schema, "password_wo")
 		delete(r.TerraformResource.Schema, "password_wo_version")
+		// Upjet drops the sentences of the password docs that mention
+		// Terraform, and splits one at the dot of "1.11", which leaves a
+		// fragment that recommends password_wo, which the CRD does not have.
+		// The scraped doc is dropped, and the schema's description replaced.
+		delete(r.MetaResource.ArgumentDocs, "password")
+		r.TerraformResource.Schema["password"].Description = "Password for the user, 8 to 1024 characters. " +
+			"Changing it updates the password in place. The API accepts letters, numbers, space and " +
+			"these special characters: @ # ! £ & ? < > ; : . - [ ] ( ) { } + % \" ' = ^ * $. " +
+			"It does not accept /, so a password from openssl rand -base64 is rejected; use openssl rand -hex instead."
+		usePassword(r)
 	})
 
 	p.AddResourceConfigurator("cleura_openstack_role_assignment", func(r *ujconfig.Resource) {
 		r.ShortGroup = "openstack"
 		r.Kind = "RoleAssignment"
+		// Its example creates a user, with the same password_wo.
+		usePassword(r)
 		r.References["user_id"] = ujconfig.Reference{
 			TerraformName: "cleura_openstack_user",
 		}
@@ -42,4 +58,52 @@ func Configure(p *ujconfig.Provider) {
 			TerraformName: "cleura_openstack_project",
 		}
 	})
+}
+
+// usePassword rewrites the resource's scraped examples, and the users they
+// depend on, to set password instead of password_wo and password_wo_version,
+// which the CRD does not have. The example generator turns password into
+// passwordSecretRef.
+func usePassword(r *ujconfig.Resource) {
+	for i := range r.MetaResource.Examples {
+		e := &r.MetaResource.Examples[i]
+		if r.Name == "cleura_openstack_user" {
+			if m, ok := withPassword(e.Manifest); ok {
+				e.Manifest = m
+				var params map[string]any
+				if err := json.Unmarshal([]byte(m), &params); err == nil {
+					e.Paved = *fieldpath.Pave(params)
+				}
+			}
+		}
+		for k, dep := range e.Dependencies {
+			if !strings.HasPrefix(k, "cleura_openstack_user.") {
+				continue
+			}
+			if m, ok := withPassword(dep); ok {
+				e.Dependencies[k] = m
+			}
+		}
+	}
+}
+
+// withPassword rewrites one example manifest. It reports false for a
+// manifest without password_wo, or one it cannot parse.
+func withPassword(manifest string) (string, bool) {
+	m := map[string]any{}
+	if err := json.Unmarshal([]byte(manifest), &m); err != nil {
+		return "", false
+	}
+	v, ok := m["password_wo"]
+	if !ok {
+		return "", false
+	}
+	m["password"] = v
+	delete(m, "password_wo")
+	delete(m, "password_wo_version")
+	out, err := json.Marshal(m)
+	if err != nil {
+		return "", false
+	}
+	return string(out), true
 }
