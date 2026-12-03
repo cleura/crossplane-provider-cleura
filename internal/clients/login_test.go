@@ -17,8 +17,12 @@ import (
 // password pw. Each login issues a new token; validTokens lists those the
 // API accepts.
 type authAPI struct {
-	t        *testing.T
-	twoFA    bool
+	t     *testing.T
+	twoFA bool
+	// started, if set, receives a value when a login arrives, and the login
+	// is answered only once release is closed.
+	started  chan struct{}
+	release  chan struct{}
 	logins   atomic.Int32
 	checks   atomic.Int32
 	mu       sync.Mutex
@@ -37,6 +41,10 @@ func (a *authAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/auth/v2/tokens":
 		n := a.logins.Add(1)
+		if a.started != nil {
+			a.started <- struct{}{}
+			<-a.release
+		}
 		var req struct {
 			Login    string `json:"login"`
 			Password string `json:"password"`
@@ -195,6 +203,54 @@ func TestTokenSource(t *testing.T) {
 			t.Errorf("logins = %d, want 1: a two-factor answer is not retried right away", n)
 		}
 	})
+}
+
+func TestTokenSourceWaiting(t *testing.T) {
+	api, url := newAuthAPI(t)
+	api.started, api.release = make(chan struct{}, 1), make(chan struct{})
+	s := testSource(&clock{t: time.Unix(0, 0)})
+
+	// The first caller starts the login, then gives up while it is running.
+	ctx, cancel := context.WithCancel(context.Background())
+	first := make(chan error, 1)
+	go func() {
+		_, err := s.Token(ctx, url, "u", "pw")
+		first <- err
+	}()
+	<-api.started
+	second := make(chan string, 1)
+	go func() {
+		tok, err := s.Token(context.Background(), url, "u", "pw")
+		if err != nil {
+			t.Errorf("second caller: Token() error = %v", err)
+		}
+		second <- tok
+	}()
+	cancel()
+	if err := <-first; err == nil {
+		t.Error("first caller: Token() error = nil, want it to give up")
+	}
+	close(api.release)
+	if tok := <-second; tok == "" {
+		t.Error("second caller got no token, want the one from the shared login")
+	}
+	if n := api.logins.Load(); n != 1 {
+		t.Errorf("logins = %d, want 1: the login is not abandoned when one caller gives up", n)
+	}
+}
+
+func TestTokenSourceDropsStaleEntries(t *testing.T) {
+	_, url1 := newAuthAPI(t)
+	_, url2 := newAuthAPI(t)
+	c := &clock{t: time.Unix(0, 0)}
+	s := testSource(c)
+	mustToken(t, s, url1, "pw")
+	_, _ = s.Token(context.Background(), url1, "u", "wrong")
+	c.advance(tokenIdleExpiry)
+	mustToken(t, s, url2, "pw")
+	if len(s.entries) != 1 {
+		t.Errorf("entries = %d, want 1: the idle token and the old failed login are dropped", len(s.entries))
+	}
 }
 
 func TestWithToken(t *testing.T) {

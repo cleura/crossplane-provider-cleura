@@ -26,6 +26,12 @@ const (
 	// wrong password would be tried over and over, and could lock the user.
 	// Changing the password in the Secret retries at once.
 	loginBackoff = 5 * time.Minute
+	// tokenIdleExpiry is how long Cleura keeps a token without use. An entry
+	// not checked for this long holds nothing worth keeping, and is dropped.
+	tokenIdleExpiry = time.Hour
+	// requestTimeout bounds a shared check or login, which runs on behalf of
+	// every waiting reconcile and so does not end with any one of them.
+	requestTimeout = 30 * time.Second
 )
 
 // tokenSource logs in with a username and password, and keeps the token for
@@ -65,14 +71,22 @@ func (s *tokenSource) Token(ctx context.Context, url, username, password string)
 		return t, nil
 	}
 	// Concurrent reconciles with the same credentials share one check or
-	// login.
-	v, err, _ := s.group.Do(key, func() (any, error) {
-		return s.refresh(ctx, key, url, username, password)
+	// login. It runs on its own deadline, so a reconcile that gives up ends
+	// only its own wait, not the request the others are waiting for.
+	ch := s.group.DoChan(key, func() (any, error) {
+		rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), requestTimeout)
+		defer cancel()
+		return s.refresh(rctx, key, url, username, password)
 	})
-	if err != nil {
-		return "", err
+	select {
+	case <-ctx.Done():
+		return "", errors.Wrap(ctx.Err(), "gave up waiting for the Cleura login")
+	case r := <-ch:
+		if r.Err != nil {
+			return "", r.Err
+		}
+		return r.Val.(string), nil
 	}
-	return v.(string), nil
 }
 
 // fresh returns the token if it was checked or issued within checkAfter.
@@ -128,9 +142,19 @@ func (s *tokenSource) login(ctx context.Context, key, url, username, password st
 	return token, nil
 }
 
+// store keeps the entry, and drops the entries that are no longer of use:
+// tokens Cleura has invalidated for lack of use, and failed logins that may be
+// retried. Such entries are left behind when credentials change.
 func (s *tokenSource) store(key string, e *tokenEntry) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	now := s.now()
+	for k, old := range s.entries {
+		if (old.token != "" && now.Sub(old.checked) >= tokenIdleExpiry) ||
+			(old.failed != nil && now.Sub(old.failedAt) >= loginBackoff) {
+			delete(s.entries, k)
+		}
+	}
 	s.entries[key] = e
 }
 
