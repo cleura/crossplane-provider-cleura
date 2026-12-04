@@ -1,7 +1,7 @@
 name: Tag
 
 on:
-  workflow_dispatch: 
+  workflow_dispatch:
     inputs:
       version:
         description: 'Release version (e.g. v0.1.0)'
@@ -16,3 +16,14 @@ jobs:
     with:
       version: ${{ github.event.inputs.version }}
       message: ${{ github.event.inputs.message }}
+
+  # A tag created with the workflow's token does not trigger the tag push of
+  # the Publish workflow, so the package is published from here.
+  publish:
+    needs: tag
+    uses: ./.github/workflows/publish-provider-package.yml
+    with:
+      version: ${{ github.event.inputs.version }}
+    secrets:
+      UPBOUND_ACCESS_ID: ${{ secrets.UPBOUND_ACCESS_ID }}
+      UPBOUND_TOKEN: ${{ secrets.UPBOUND_TOKEN }}
