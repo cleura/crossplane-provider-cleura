@@ -80,7 +80,20 @@ XPKG_REG_ORGS ?= xpkg.upbound.io/cleura
 # inferred.
 XPKG_REG_ORGS_NO_PROMOTE ?= xpkg.upbound.io/cleura
 XPKGS = $(PROJECT_NAME)
+# The package carries the hand-written and the generated examples; the
+# Marketplace shows them with each kind. The generated AuthenticationConfiguration
+# examples are left out, because their issuers keep Terraform's snake_case
+# fields: examples/ has hand-written ones.
+XPKG_EXAMPLES_DIR := $(WORK_DIR)/xpkg-examples
 -include build/makelib/xpkg.mk
+
+xpkg.examples:
+	@rm -rf $(XPKG_EXAMPLES_DIR)
+	@mkdir -p $(XPKG_EXAMPLES_DIR)
+	@cp -R $(ROOT_DIR)/examples $(XPKG_EXAMPLES_DIR)/examples
+	@cp -R $(ROOT_DIR)/examples-generated $(XPKG_EXAMPLES_DIR)/examples-generated
+	@find $(XPKG_EXAMPLES_DIR)/examples-generated -name authenticationconfiguration.yaml -delete
+.PHONY: xpkg.examples
 
 # ====================================================================================
 # Fallthrough
@@ -98,7 +111,7 @@ fallthrough: submodules
 
 # NOTE(hasheddan): we force image building to happen prior to xpkg build so that
 # we ensure image is present in daemon.
-xpkg.build.provider-cleura: do.build.images
+xpkg.build.provider-cleura: do.build.images xpkg.examples
 
 # NOTE(hasheddan): we ensure up is installed prior to running platform-specific
 # build steps in parallel to avoid encountering an installation race condition.
