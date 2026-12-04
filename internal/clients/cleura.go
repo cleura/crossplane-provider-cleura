@@ -25,10 +25,15 @@ const (
 	errUnmarshalCredentials = "cannot unmarshal cleura credentials as JSON"
 )
 
-// credentialKeys are the keys read from the ProviderConfig credentials JSON.
-// Each is passed to the Terraform provider configuration attribute of the
-// same name; keys that are absent or empty stay unset.
-var credentialKeys = []string{"cloud", "region", "url", "project_id", "username", "token"}
+// keyUsername is the credentials key of the Cleura username.
+const keyUsername = "username"
+
+// credentialKeys are the keys of the ProviderConfig credentials JSON that are
+// passed to the Terraform provider configuration attribute of the same name;
+// keys that are absent or empty stay unset. The credentials may hold a
+// password instead of a token: the provider then logs in itself, and passes
+// the resulting token (see withToken).
+var credentialKeys = []string{"cloud", "region", "url", "project_id", keyUsername, "token"}
 
 // TerraformSetupBuilder builds Terraform a terraform.SetupFn function which
 // returns Terraform provider setup configuration
@@ -43,18 +48,9 @@ func TerraformSetupBuilder(version, providerSource, providerVersion string, fram
 			FrameworkProvider: frameworkProvider,
 		}
 
-		pcSpec, err := resolveProviderConfig(ctx, client, mg)
+		creds, err := GetCredentials(ctx, client, mg)
 		if err != nil {
-			return terraform.Setup{}, errors.Wrap(err, "cannot resolve provider config")
-		}
-
-		data, err := resource.CommonCredentialExtractor(ctx, pcSpec.Credentials.Source, client, pcSpec.Credentials.CommonCredentialSelectors)
-		if err != nil {
-			return ps, errors.Wrap(err, errExtractCredentials)
-		}
-		creds := map[string]string{}
-		if err := json.Unmarshal(data, &creds); err != nil {
-			return ps, errors.Wrap(err, errUnmarshalCredentials)
+			return terraform.Setup{}, err
 		}
 
 		// Set credentials in Terraform provider configuration. The provider's
@@ -70,6 +66,50 @@ func TerraformSetupBuilder(version, providerSource, providerVersion string, fram
 		}
 		return ps, nil
 	}
+}
+
+// GetCredentials returns the settings in the credentials of the managed
+// resource's ProviderConfig, keyed as in credentialKeys, and records that the
+// resource uses the ProviderConfig.
+func GetCredentials(ctx context.Context, kube client.Client, mg resource.Managed) (map[string]string, error) {
+	pcSpec, err := resolveProviderConfig(ctx, kube, mg)
+	if err != nil {
+		return nil, errors.Wrap(err, "cannot resolve provider config")
+	}
+	data, err := resource.CommonCredentialExtractor(ctx, pcSpec.Credentials.Source, kube, pcSpec.Credentials.CommonCredentialSelectors)
+	if err != nil {
+		return nil, errors.Wrap(err, errExtractCredentials)
+	}
+	creds := map[string]string{}
+	if err := json.Unmarshal(data, &creds); err != nil {
+		return nil, errors.Wrap(err, errUnmarshalCredentials)
+	}
+	return withToken(ctx, tokens, creds)
+}
+
+// withToken replaces a password in the credentials with a token: the one the
+// provider holds for the user while the API accepts it, or a new one from a
+// login. A password takes precedence over a token. Credentials without a
+// password are returned as they are.
+func withToken(ctx context.Context, src *tokenSource, creds map[string]string) (map[string]string, error) {
+	password := creds["password"]
+	if password == "" {
+		return creds, nil
+	}
+	delete(creds, "password")
+	if creds[keyUsername] == "" {
+		return nil, errors.New("the ProviderConfig credentials hold a password but no username")
+	}
+	url, err := apiURL(creds)
+	if err != nil {
+		return nil, err
+	}
+	token, err := src.Token(ctx, url, creds[keyUsername], password)
+	if err != nil {
+		return nil, err
+	}
+	creds["token"] = token
+	return creds, nil
 }
 
 func toSharedPCSpec(pc *clusterv1beta1.ProviderConfig) (*namespacedv1beta1.ProviderConfigSpec, error) {

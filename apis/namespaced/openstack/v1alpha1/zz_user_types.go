@@ -31,8 +31,7 @@ type UserInitParameters struct {
 	// User name: 3 to 40 characters of lowercase letters, digits, and `_ . -`. Must be unique within the domain. Updated in place.
 	Name *string `json:"name,omitempty" tf:"name,omitempty"`
 
-	// 11; otherwise prefer password_wo. Set exactly one of password and password_wo. The API accepts letters, numbers and the special characters @#!£&?<>;:.-[](){}+%"'=^*$ and space. Note that / is not accepted, so a password from openssl rand -base64 is rejected at apply time; use openssl rand -hex or a generator restricted to the set above.
-	// Password for the user, 8 to 1024 characters, stored in state and marked sensitive. Changing it updates the password in place.11; otherwise prefer `password_wo`. Set exactly one of `password` and `password_wo`. The API accepts letters, numbers and the special characters “@#!£&?<>;:.-[](){}+%"'=^*$“ and space. Note that `/` is **not** accepted, so a password from `openssl rand -base64` is rejected at apply time; use `openssl rand -hex` or a generator restricted to the set above.
+	// Password for the user, 8 to 1024 characters. Changing it updates the password in place. The API accepts letters, numbers, space and these special characters: @ # ! £ & ? < > ; : . - [ ] ( ) { } + % " ' = ^ * $. It does not accept /, so a password from openssl rand -base64 is rejected; use openssl rand -hex instead.
 	PasswordSecretRef *v2.LocalSecretKeySelector `json:"passwordSecretRef,omitempty" tf:"-"`
 }
 
@@ -84,8 +83,7 @@ type UserParameters struct {
 	// +kubebuilder:validation:Optional
 	Name *string `json:"name,omitempty" tf:"name,omitempty"`
 
-	// 11; otherwise prefer password_wo. Set exactly one of password and password_wo. The API accepts letters, numbers and the special characters @#!£&?<>;:.-[](){}+%"'=^*$ and space. Note that / is not accepted, so a password from openssl rand -base64 is rejected at apply time; use openssl rand -hex or a generator restricted to the set above.
-	// Password for the user, 8 to 1024 characters, stored in state and marked sensitive. Changing it updates the password in place.11; otherwise prefer `password_wo`. Set exactly one of `password` and `password_wo`. The API accepts letters, numbers and the special characters “@#!£&?<>;:.-[](){}+%"'=^*$“ and space. Note that `/` is **not** accepted, so a password from `openssl rand -base64` is rejected at apply time; use `openssl rand -hex` or a generator restricted to the set above.
+	// Password for the user, 8 to 1024 characters. Changing it updates the password in place. The API accepts letters, numbers, space and these special characters: @ # ! £ & ? < > ; : . - [ ] ( ) { } + % " ' = ^ * $. It does not accept /, so a password from openssl rand -base64 is rejected; use openssl rand -hex instead.
 	// +kubebuilder:validation:Optional
 	PasswordSecretRef *v2.LocalSecretKeySelector `json:"passwordSecretRef,omitempty" tf:"-"`
 }

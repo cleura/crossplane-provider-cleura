@@ -15,12 +15,16 @@ var ExternalNameConfigs = map[string]config.ExternalName{
 	// Import with the shoot name; the project comes from spec.forProvider.projectId
 	// or the ProviderConfig: my-cluster
 	"cleura_gardener_shoot": shootName(),
+	// Import with the configuration name: corp-sso
+	"cleura_gardener_authentication_configuration": config.NameAsIdentifier,
 	// Import with the OpenStack project ID: 0b1c3e5f7a9d4b2c8e6f1a3b5c7d9e0f
 	"cleura_openstack_project": config.IdentifierFromProvider,
 	// Import with the OpenStack user ID: 4f6a8c0e2b4d4f6a8c0e2b4d6f8a0c2e
 	"cleura_openstack_user": config.IdentifierFromProvider,
 	// Import with <user_id>/<project_id>
 	"cleura_openstack_role_assignment": config.IdentifierFromProvider,
+	// Import with the volume ID: 6c1b3a5e-7f9d-4b2c-8e6f-1a3b5c7d9e0f
+	"cleura_openstack_volume_recovery_service": config.IdentifierFromProvider,
 }
 
 // shootName uses the shoot name as the external name. The Terraform ID is
