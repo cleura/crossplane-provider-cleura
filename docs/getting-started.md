@@ -1,34 +1,38 @@
 # Getting started
 
-This guide installs the provider, gives it a Cleura user to act as, and creates a first resource.
+This guide describes how to install the Cleura provider for Crossplane, configure its credentials, and create a first resource.
 
-## 1. The Cleura user
+## Prerequisites
 
-The provider calls the Cleura REST API as a Cleura account user: it logs in with that user's username and password, and logs in again by itself whenever its token expires.
-Create a dedicated user for it in the Cleura Control Panel rather than using a person's account:
-its privileges and IP restrictions can then be set for the provider alone, and nobody's logout or password change breaks it.
+- A Kubernetes cluster with Crossplane 2.x. See the [Crossplane installation guide](https://docs.crossplane.io/latest/get-started/install/).
+- A Cleura user for the provider, as described below.
 
-**Privileges.**
-The provider has been tested with a user that has account-wide **OpenStack: Full**, which shoots and shoot kubeconfigs need: the provider creates and changes resources, so Read is not enough.
-That user also had Users: Full, Monitoring: Full and Invoice: Read, and was not an account admin.
+### Cleura user
 
-The minimum privileges for the other kinds (projects, OpenStack users and role assignments, authentication configurations and the volume recovery service) have not been verified yet, nor whether OpenStack Full granted on a single project is enough.
-Check a user's privileges with `cleura user get <username>`.
+The provider calls the Cleura REST API as a Cleura user.
+It logs in with the user's username and password, and logs in again automatically when its token expires.
 
-**No two-factor authentication.**
-The provider logs in without a person, so the user must not have two-factor authentication (SMS or WebAuthn).
-Protect it with IP restrictions instead.
-If your organization requires two-factor authentication on every user, give the provider a token instead of a password; see [Using a token instead of a password](#using-a-token-instead-of-a-password).
+Create a dedicated user for the provider in the Cleura Control Panel.
+A dedicated user has privileges and IP restrictions that apply to the provider only, and is not affected when a person logs out or changes their password.
 
-**IP restrictions.**
-If the user has IP restrictions, the API refuses every call that does not come from an allowed address.
-Allow the egress addresses of the Kubernetes cluster that runs the provider.
+The user requires the following:
 
-## 2. Install Crossplane and the provider
+- **Privileges:** the OpenStack privilege that the managed kinds require, as listed in the following table.
+  The provider creates, changes and deletes resources, so read access is not sufficient.
+  Run `cleura user get <username>` to list the privileges of a user.
+- **No two-factor authentication:** the provider logs in without user interaction, so password login is not possible for a user with two-factor authentication (SMS or WebAuthn).
+  If two-factor authentication is mandatory in your organization, configure the provider with an API token instead; see [Authenticating with a token](#authenticating-with-a-token).
+- **IP restrictions (recommended):** restrict the user to the egress IP addresses of the Kubernetes cluster that runs the provider.
+  The API rejects requests from any other address.
 
-Install Crossplane 2.x by following [the Crossplane installation guide](https://docs.crossplane.io/latest/get-started/install/).
+| Kinds | Required OpenStack privilege |
+| --- | --- |
+| `Shoot`, `ShootKubeconfig`, `ShootOIDCKubeconfig`, `AuthenticationConfiguration` | **Full** access to each project that contains managed clusters (project access), or **Full** on the account |
+| `User`, `RoleAssignment` | **Full** on the account |
 
-Then install the provider package from the Upbound registry:
+## Installation
+
+Install the provider package:
 
 ```yaml
 apiVersion: pkg.crossplane.io/v1
@@ -36,21 +40,17 @@ kind: Provider
 metadata:
   name: provider-cleura
 spec:
-  package: xpkg.upbound.io/cleura/provider-cleura:v0.0.1
+  package: xpkg.upbound.io/cleura/provider-cleura:v0.0.2
 ```
 
-Wait until `kubectl get providers` shows it `HEALTHY`; its CRDs are then installed.
+The provider is ready when `kubectl get providers` reports it as `HEALTHY`.
+Its custom resource definitions are then installed.
 
-To run a change of your own instead, run the provider from a checkout of this repository, against the cluster your current kubeconfig points at:
+## Configuration
 
-```console
-kubectl apply -f package/crds   # the provider's CRDs
-make run                        # builds the provider and runs it on this machine
-```
+### Credentials
 
-## 3. Authenticate
-
-The provider reads its credentials from a Secret that holds one JSON document:
+The provider reads its credentials from a Kubernetes Secret that contains one JSON document:
 
 ```json
 {
@@ -62,37 +62,47 @@ The provider reads its credentials from a Secret that holds one JSON document:
 }
 ```
 
-| Key | Required | Meaning |
+| Key | Required | Description |
 | --- | --- | --- |
-| `cloud` | yes | `public`, `compliant`, or the name of a private cloud. |
-| `url` | private clouds only | The private cloud's API URL. Public and compliant use their known URLs. |
-| `region` | yes | The region, such as `Sto2`. It is case-sensitive: use it exactly as Cleura spells it. |
-| `project_id` | yes | The OpenStack project that resources go into unless they name another one. |
-| `username` | yes | The Cleura user from step 1. |
-| `password` | yes, or `token` | The user's password. The provider logs in with it, and again whenever its token expires. If both are set, the password is used. |
-| `token` | only without `password` | An API token for the user; see [Using a token instead of a password](#using-a-token-instead-of-a-password). |
+| `cloud` | Yes | `public`, `compliant`, or the name of a private cloud. |
+| `url` | Private clouds only | The API URL of the private cloud. The URLs of the public and compliant clouds are built in. |
+| `region` | Yes | The region, for example `Sto2`. The value is case-sensitive. |
+| `project_id` | Yes | The default OpenStack project. Resources that do not specify a project are created in this project. |
+| `username` | Yes | The username of the Cleura user. |
+| `password` | Yes, unless `token` is set | The password of the Cleura user. If both `password` and `token` are set, `password` is used. |
+| `token` | Only if `password` is not set | A Cleura API token. See [Authenticating with a token](#authenticating-with-a-token). |
 
-### Create the Secret
-
-The password is read from the terminal without being shown, and goes straight into the cluster:
+The following commands create the Secret without displaying the password or writing it to disk:
 
 ```console
 read -rs CLEURA_PASSWORD
 jq -nc --arg password "$CLEURA_PASSWORD" \
   '{cloud: "public", region: "Sto2", project_id: "<project ID>", username: "<username>", password: $password}' \
-  | kubectl create secret generic example-creds -n crossplane-system \
+  | kubectl create secret generic cleura-credentials -n crossplane-system \
       --from-file=credentials=/dev/stdin --dry-run=client -o yaml \
   | kubectl apply -f -
 unset CLEURA_PASSWORD
 ```
 
-For a private cloud, add `url: "<API URL>"` and set `cloud` to its name.
-The same command updates the Secret when it is run again, for example after the password is changed.
+For a private cloud, set `cloud` to the name of the cloud and add `url: "<API URL>"`.
+Run the same commands again to update the Secret, for example after a password change.
+The provider reads the Secret on every reconciliation, so it does not need to be restarted.
 
-### Point a ProviderConfig at the Secret
+### Provider configurations
 
-Each managed resource names a provider config in `spec.providerConfigRef`; when it names none, it uses the one called `default`.
-For namespaced resources (API groups ending in `.m.crossplane.io`) that is the `ClusterProviderConfig` named `default`, shared by all namespaces:
+Every managed resource uses a provider configuration, named in `spec.providerConfigRef`.
+If a resource does not name one, it uses the provider configuration named `default`.
+
+| Kind | API group | Scope | Used by |
+| --- | --- | --- | --- |
+| `ClusterProviderConfig` | `cleura.m.crossplane.io` | Cluster | Namespaced resources in any namespace |
+| `ProviderConfig` | `cleura.m.crossplane.io` | Namespace | Namespaced resources in the same namespace |
+| `ProviderConfig` | `cleura.crossplane.io` | Cluster | Cluster-scoped resources |
+
+Namespaced resources belong to API groups that end in `.m.crossplane.io`.
+A namespaced `ProviderConfig` allows each namespace, for example each team, to use its own Cleura user.
+
+The following `ClusterProviderConfig` serves all namespaced resources that do not name a provider configuration:
 
 ```yaml
 apiVersion: cleura.m.crossplane.io/v1beta1
@@ -103,27 +113,26 @@ spec:
   credentials:
     source: Secret
     secretRef:
-      name: example-creds
+      name: cleura-credentials
       namespace: crossplane-system
       key: credentials
 ```
 
-A namespaced `ProviderConfig` in the same group serves only resources in its own namespace, which lets each team use its own Cleura user.
-Cluster-scoped resources use `ProviderConfig` in the `cleura.crossplane.io` group.
-All three are in [`examples/namespaced/providerconfig`](../examples/namespaced/providerconfig) and [`examples/cluster/providerconfig`](../examples/cluster/providerconfig).
+### Session handling
 
-### How the provider stays logged in
+The provider logs in once for each set of credentials and shares the resulting token among all resources that use those credentials.
+Cleura invalidates a token after one hour without use.
+The provider validates its token at most once a minute and logs in again when the token is no longer accepted.
+The provider therefore remains authenticated across restarts, upgrades and periods without activity.
 
-The provider logs in once for each set of credentials and shares the token among all resources that use them.
-Cleura invalidates a token after one hour without use, and the provider checks its token at most once a minute; when the API no longer accepts it, the provider logs in again.
-So the provider stays logged in through restarts, upgrades and quiet periods, such as a ProviderConfig without resources.
+If Cleura rejects a login, for example because of an incorrect password or because the user has two-factor authentication, the affected resources report the reason in the `Synced` condition.
+The provider does not retry a rejected password for five minutes, to prevent the user from being locked.
+An updated password in the Secret is used immediately.
 
-If a login is refused, because of a wrong password or a user with two-factor authentication, the affected resources show the reason with `SYNCED False`.
-The provider then waits five minutes before trying the same password again, so a wrong password cannot lock the user; a changed password in the Secret is tried right away.
+### Authenticating with a token
 
-### Using a token instead of a password
-
-Users with two-factor authentication cannot log in without a person, so for them, put a `token` in the Secret instead of `password`:
+For a user with two-factor authentication, store an API token in the Secret instead of a password.
+The following commands log in with the Cleura CLI and store the resulting token:
 
 ```console
 cleura login --profile crossplane -u <username> --region Sto2 --project-id <project ID>
@@ -131,18 +140,19 @@ cleura login --profile crossplane -u <username> --region Sto2 --project-id <proj
 cleura config get-credentials --profile crossplane \
   | jq -c '{cloud, region, project_id, username, token}
            + (if .cloud == "public" or .cloud == "compliant" then {} else {url: .endpoint} end)' \
-  | kubectl create secret generic example-creds -n crossplane-system \
+  | kubectl create secret generic cleura-credentials -n crossplane-system \
       --from-file=credentials=/dev/stdin --dry-run=client -o yaml \
   | kubectl apply -f -
 ```
 
-The token stays valid as long as the provider uses it at least once an hour, which it does while it runs and has resources to reconcile.
-After an hour without use, for example while the provider is stopped, the token is invalid: every resource then shows an authentication error until the Secret holds a new one.
-Run both commands again to replace it; the provider reads the Secret on every reconcile, so nothing has to be restarted.
+A token remains valid as long as it is used at least once an hour.
+The provider uses it while it is running and manages resources with it.
+If the token is not used for an hour, for example while the provider is stopped, Cleura invalidates it, and all resources that use it report an authentication error.
+Run the commands again to store a new token.
 
-## 4. Create a resource
+## Creating resources
 
-A Gardener cluster, and a Secret with an admin kubeconfig for it:
+The following manifest creates a Gardener cluster and a Secret that contains an admin kubeconfig for it:
 
 ```yaml
 apiVersion: gardener.cleura.m.crossplane.io/v1alpha1
@@ -152,7 +162,7 @@ metadata:
   namespace: crossplane-system
 spec:
   forProvider:
-    kubernetesVersion: "1.35.10"   # a version Cleura offers in the region
+    kubernetesVersion: "1.35.10"
     shootProvider:
       infrastructureConfig:
         floatingPoolName: ext-net
@@ -180,15 +190,44 @@ spec:
     name: my-cluster-kubeconfig
 ```
 
+`kubernetesVersion` must be a version that Cleura offers in the region.
+
 ```console
 kubectl apply -f my-cluster.yaml
 kubectl get managed -n crossplane-system
 ```
 
-The shoot goes into the ProviderConfig's `project_id`.
-A resource exists in Cleura once it shows `SYNCED True`, and is usable once it shows `READY True`; a new shoot takes several minutes.
-The ShootKubeconfig waits until the shoot is Ready, then writes the kubeconfig to the Secret `my-cluster-kubeconfig`; see [shoot-kubeconfig.md](shoot-kubeconfig.md) for how it is renewed.
-If `SYNCED` stays `False`, `kubectl describe` shows the API's answer, such as an expired token or a missing privilege.
+A resource exists in Cleura when its `SYNCED` column is `True`, and is ready for use when its `READY` column is `True`.
+Creating a cluster takes several minutes.
+The `ShootKubeconfig` waits until the cluster is ready, and then writes the kubeconfig to the Secret `my-cluster-kubeconfig`.
+See [Shoot kubeconfigs](https://github.com/cleura/crossplane-provider-cleura/blob/main/docs/shoot-kubeconfig.md) for how the kubeconfig is renewed.
 
-Deleting a managed resource deletes what it created in Cleura.
-To keep the Cleura resource, leave `Delete` out of `spec.managementPolicies`, for example `["Observe", "Create", "Update", "LateInitialize"]`, before deleting the managed resource.
+If `SYNCED` remains `False`, run `kubectl describe` on the resource; its conditions contain the error returned by the Cleura API, for example an expired token or a missing privilege.
+
+### Projects
+
+A resource is created in the `project_id` of its provider configuration, unless it specifies a project itself.
+Set `spec.forProvider.projectId` to create a cluster in another project:
+
+```yaml
+spec:
+  forProvider:
+    projectId: <OpenStack project ID>
+```
+
+Alternatively, `projectIdRef` or `projectIdSelector` refers to a `Project` managed by the provider.
+The Cleura user requires privileges in every project that it manages resources in.
+If the user has no access to the project, the API reports the project as not found, and the resource reports that the external resource does not exist.
+The project of an existing cluster cannot be changed.
+
+A `ShootKubeconfig` or `ShootOIDCKubeconfig` for a cluster in another project must specify the same `projectId` as the cluster.
+
+## Deleting resources
+
+Deleting a managed resource deletes the corresponding resource in Cleura.
+To keep the resource in Cleura, remove `Delete` from `spec.managementPolicies` before deleting the managed resource, for example:
+
+```yaml
+spec:
+  managementPolicies: ["Observe", "Create", "Update", "LateInitialize"]
+```

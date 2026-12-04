@@ -1,7 +1,6 @@
 # Shoot kubeconfigs
 
-A `ShootKubeconfig` issues an admin kubeconfig for a Gardener shoot cluster and keeps a valid one in a Secret.
-Examples are in [`examples/namespaced/gardener/shootkubeconfig.yaml`](../examples/namespaced/gardener/shootkubeconfig.yaml) and [`examples/cluster/gardener/shootkubeconfig.yaml`](../examples/cluster/gardener/shootkubeconfig.yaml).
+A `ShootKubeconfig` issues an admin kubeconfig for a Gardener cluster (shoot), stores it in a Secret, and issues a new kubeconfig before the current one expires.
 
 ## Usage
 
@@ -14,54 +13,57 @@ metadata:
 spec:
   forProvider:
     shootNameRef:
-      name: my-cluster            # a Shoot managed by this provider
-    expirationSeconds: 3600       # validity of each kubeconfig; default 3600, at least 600
-    renewBeforeExpirySeconds: 600 # issue a new one this long before expiry; default 600
+      name: my-cluster
+    expirationSeconds: 3600
+    renewBeforeExpirySeconds: 600
   writeConnectionSecretToRef:
-    name: my-cluster-kubeconfig   # required
+    name: my-cluster-kubeconfig
 ```
 
-- `renewBeforeExpirySeconds` must be less than `expirationSeconds`; with the shortest validity of 600 seconds, lower it too, for example to 120.
-- The kubeconfig is published under the key `kubeconfig`, the key provider-kubernetes and provider-helm read by default.
-- `shootNameRef` and `shootNameSelector` resolve once the Shoot is Ready, so a kubeconfig created together with its cluster waits for it.
-  `shootName` takes a shoot that is not managed by this provider.
-- `projectId` defaults to the ProviderConfig's `project_id`, and must be the project the shoot was created in; otherwise the API answers that the shoot does not exist.
-- A new kubeconfig is issued when renewal is due, when the Secret no longer holds one, and when `shootName`, `projectId` or `expirationSeconds` changes.
-  Changing only `renewBeforeExpirySeconds` moves the next renewal.
-- `status.atProvider` shows what the current kubeconfig was issued for and when it expires; `kubectl get shootkubeconfig` shows the shoot and the expiry.
+| Field | Description |
+| --- | --- |
+| `shootName` | The name of the cluster. Use it for a cluster that is not managed by the provider. |
+| `shootNameRef`, `shootNameSelector` | A `Shoot` managed by the provider. The reference resolves when the `Shoot` is ready, so a `ShootKubeconfig` created together with its cluster waits for the cluster. |
+| `projectId` | The project of the cluster. Defaults to the `project_id` of the provider configuration. It must match the project of the cluster; otherwise, the API reports that the cluster does not exist. |
+| `expirationSeconds` | The validity of each kubeconfig, in seconds. Default: 3600. Minimum: 600. |
+| `renewBeforeExpirySeconds` | How long before expiry a new kubeconfig is issued, in seconds. Default: 600. Must be less than `expirationSeconds`. |
+| `writeConnectionSecretToRef` | Required. The Secret that receives the kubeconfig. |
 
-## Issue once, without renewal
+The kubeconfig is stored under the key `kubeconfig`, the key that provider-kubernetes and provider-helm read by default.
 
-Leave `Update` out of the management policies:
+A new kubeconfig is issued when:
+
+- the renewal time is reached;
+- the Secret no longer contains a kubeconfig;
+- `shootName`, `projectId` or `expirationSeconds` changes.
+
+A change to `renewBeforeExpirySeconds` only reschedules the next renewal.
+
+`status.atProvider` records the cluster, the project and the expiry time of the current kubeconfig.
+`kubectl get shootkubeconfig` displays the cluster and the expiry time.
+
+## Issuing a kubeconfig without renewal
+
+To issue a single kubeconfig that is not renewed, remove `Update` from the management policies:
 
 ```yaml
 spec:
   managementPolicies: ["Observe", "Create", "Delete"]
 ```
 
-The kubeconfig is then issued once and never renewed, and spec changes are not applied.
-When it expires, the resource becomes not Ready with the reason `Expired`, and the Secret keeps the expired kubeconfig.
-To get a new one, recreate the resource, or add `Update` to the management policies.
+The provider then issues one kubeconfig and does not apply later changes to the spec.
+When the kubeconfig expires, the resource's `Ready` condition becomes `False` with the reason `Expired`, and the Secret retains the expired kubeconfig.
+To obtain a new kubeconfig, recreate the resource or add `Update` to the management policies.
 
-## Limits
+## Limitations
 
-These come from the Cleura API, which can issue an admin kubeconfig but can neither look one up, re-issue nor revoke it.
+The Cleura API issues admin kubeconfigs, but does not support looking up, reissuing or revoking them.
+This results in the following limitations:
 
-- **No revocation.** A replaced kubeconfig, and the last one after the resource is deleted, stay valid until they expire.
-  Keep `expirationSeconds` short; that is the only bound on how long a leaked or replaced kubeconfig can be used.
-- **The status is the only record.** If the resource is recreated, or restored without its status, a new kubeconfig is issued; the old one cannot be found or invalidated.
-- **Admin only.** Every consumer gets full admin access to the cluster.
-- **Consumers must re-read the Secret.** provider-kubernetes and provider-helm do; tools that load a kubeconfig once at startup stop working when it expires.
-
-## Why this kind is hand-written
-
-Every other kind in this provider is generated by Upjet from the Terraform provider.
-The Terraform resource `cleura_gardener_shoot_kubeconfig` works around the same API gaps in a way Upjet cannot run: its read never calls the API, so Upjet would take every new resource for an existing one and never issue a kubeconfig.
-It also rotates by replacing the resource, which Upjet does not support.
-
-`ShootKubeconfig` follows the pattern of the AWS provider's `ClusterAuth` for EKS: a small hand-written controller next to the generated ones.
-Its field names are those of the Terraform resource, so that a generated kind can replace it without breaking manifests once the API can look up or re-issue a kubeconfig.
-
-- API types: `apis/{cluster,namespaced}/gardener/v1alpha1/shootkubeconfig_*.go`; `make generate` writes their deepcopy, managed and resolver methods and the CRDs.
-- Logic, shared by both scopes: `internal/shootkubeconfig`.
-- Per-scope controllers: `internal/controller/{cluster,namespaced}/gardener/shootkubeconfig`, registered in `cmd/provider/main.go`.
+- **Kubeconfigs cannot be revoked.** A replaced kubeconfig, and the last kubeconfig after the resource is deleted, remain valid until they expire.
+  `expirationSeconds` is the only limit on how long a disclosed kubeconfig can be used; keep it short.
+- **The resource status is the only record of the current kubeconfig.** If the resource is recreated, or restored without its status, the provider issues a new kubeconfig.
+  The previous kubeconfig remains valid until it expires.
+- **Every kubeconfig grants cluster admin access.**
+- **Consumers must reread the Secret.** provider-kubernetes and provider-helm read the Secret on every reconciliation.
+  Applications that read a kubeconfig only at startup lose access when it expires.
