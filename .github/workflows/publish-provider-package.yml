@@ -42,6 +42,7 @@ concurrency:
 
 env:
   DOCKER_BUILDX_VERSION: 'v0.34.1'
+  UP_VERSION: 'v0.56.0'
   XPKG_REGISTRY: xpkg.upbound.io
   XPKG_REG_ORG: xpkg.upbound.io/cleura
   VERSION: ${{ inputs.version || github.ref_name }}
@@ -140,3 +141,27 @@ jobs:
         run: |
           docker buildx imagetools inspect "$XPKG_REG_ORG/provider-cleura:$VERSION"
           echo "Published \`$XPKG_REG_ORG/provider-cleura:$VERSION\`" >> "$GITHUB_STEP_SUMMARY"
+
+      # The Marketplace shows a readme, docs and release notes appended to the
+      # pushed package. They are added after the push, and a failure here
+      # leaves the package published without them.
+      - name: Collect the Marketplace docs
+        run: |
+          ext=_output/extensions
+          mkdir -p "$ext/readme" "$ext/docs" "$ext/release-notes"
+          cp README.md "$ext/readme/readme.md"
+          cp docs/*.md "$ext/docs/"
+          git tag -l --format='%(contents)' "$VERSION" > "$ext/release-notes/release_notes.md"
+          find "$ext" -type f
+
+      - name: Install the up CLI
+        run: |
+          curl -fsSL "https://cli.upbound.io/stable/$UP_VERSION/bin/linux_amd64/up" -o /usr/local/bin/up
+          chmod +x /usr/local/bin/up
+          up version --client
+
+      - name: Append the docs to ${{ env.XPKG_REG_ORG }}/provider-cleura:${{ env.VERSION }}
+        run: |
+          up alpha xpkg append --extensions-root=_output/extensions "$XPKG_REG_ORG/provider-cleura:$VERSION"
+          docker buildx imagetools inspect "$XPKG_REG_ORG/provider-cleura:$VERSION"
+          echo "Appended the readme, docs and release notes" >> "$GITHUB_STEP_SUMMARY"
