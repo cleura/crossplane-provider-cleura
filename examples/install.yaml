@@ -3,4 +3,4 @@ kind: Provider
 metadata:
   name: provider-cleura
 spec:
-  package: xpkg.crossplane.io/cleura/provider-cleura:v0.1.0
+  package: xpkg.upbound.io/cleura/provider-cleura:v0.0.1
