@@ -1,7 +1,7 @@
 # Shoot kubeconfigs
 
 A `ShootKubeconfig` issues an admin kubeconfig for a Gardener shoot cluster and keeps a valid one in a Secret.
-Examples are in [`examples/namespaced/gardener/shootkubeconfig.yaml`](../examples/namespaced/gardener/shootkubeconfig.yaml) and [`examples/cluster/gardener/shootkubeconfig.yaml`](../examples/cluster/gardener/shootkubeconfig.yaml).
+Examples are in [`examples/namespaced/gardener/shootkubeconfig.yaml`](https://github.com/cleura/crossplane-provider-cleura/blob/main/examples/namespaced/gardener/shootkubeconfig.yaml) and [`examples/cluster/gardener/shootkubeconfig.yaml`](https://github.com/cleura/crossplane-provider-cleura/blob/main/examples/cluster/gardener/shootkubeconfig.yaml).
 
 ## Usage
 
