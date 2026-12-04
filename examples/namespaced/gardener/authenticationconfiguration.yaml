@@ -1,0 +1,27 @@
+# The OIDC issuers that clusters accept sign-ins from. A Shoot uses it through
+# authenticationConfigurationName, authenticationConfigurationNameRef or
+# authenticationConfigurationNameSelector.
+apiVersion: gardener.cleura.m.crossplane.io/v1alpha1
+kind: AuthenticationConfiguration
+metadata:
+  name: sso
+  namespace: crossplane-system
+spec:
+  forProvider:
+    issuers:
+      # The alias, part of the user and group names a cluster sees
+      # (oidc:keycloak:).
+      keycloak:
+        url: https://keycloak.example.com/realms/platform
+        audiences:
+        - kube-api
+        claimMappings:
+          username:
+            claim: preferred_username
+          groups:
+            claim: groups
+        userValidationRules:
+        - expression: '!user.username.startsWith("system:")'
+          message: 'username cannot use the reserved system: prefix'
+    # Reconcile the clusters that use the configuration after each update.
+    reconcileOnUpdate: true

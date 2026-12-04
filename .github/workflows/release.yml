@@ -4,7 +4,8 @@ name: Release
 # as the Terraform provider's release workflow does:
 # - builds the package for linux/amd64 and linux/arm64 and pushes it to the
 #   Upbound registry as xpkg.upbound.io/cleura/provider-cleura:<tag>;
-# - appends the readme, docs and release notes the Marketplace listing shows;
+# - appends the readme (docs/getting-started.md), docs and release notes the
+#   Marketplace listing shows;
 # - creates the GitHub release, with the tag message as its notes.
 #
 # Release with an annotated tag on main:
@@ -138,7 +139,9 @@ jobs:
           git fetch -q --force origin "refs/tags/$VERSION:refs/tags/$VERSION"
           ext=_output/extensions
           mkdir -p "$ext/readme" "$ext/docs" "$ext/release-notes"
-          cp README.md "$ext/readme/readme.md"
+          # The Readme tab: installing, the credentials, the ProviderConfigs and a
+          # first resource.
+          cp docs/getting-started.md "$ext/readme/readme.md"
           cp docs/*.md "$ext/docs/"
           git tag -l --format='%(contents)' "$VERSION" > "$ext/release-notes/release_notes.md"
           find "$ext" -type f
