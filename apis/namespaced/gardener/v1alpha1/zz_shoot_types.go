@@ -446,6 +446,19 @@ type ShootInitParameters struct {
 	// List of CIDR blocks permitted to reach the cluster's Kubernetes API server. Optional and Computed: if omitted, the API's current allowlist is read back into state. Applied in place (no replacement).
 	AllowedCidrs []*string `json:"allowedCidrs,omitempty" tf:"allowed_cidrs,omitempty"`
 
+	// (String) Name of a cleura_gardener_authentication_configuration whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+	// Name of a `cleura_gardener_authentication_configuration` whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+	// +crossplane:generate:reference:type=github.com/cleura/crossplane-provider-cleura/apis/namespaced/gardener/v1alpha1.AuthenticationConfiguration
+	AuthenticationConfigurationName *string `json:"authenticationConfigurationName,omitempty" tf:"authentication_configuration_name,omitempty"`
+
+	// Reference to a AuthenticationConfiguration in gardener to populate authenticationConfigurationName.
+	// +kubebuilder:validation:Optional
+	AuthenticationConfigurationNameRef *v2.NamespacedReference `json:"authenticationConfigurationNameRef,omitempty" tf:"-"`
+
+	// Selector for a AuthenticationConfiguration in gardener to populate authenticationConfigurationName.
+	// +kubebuilder:validation:Optional
+	AuthenticationConfigurationNameSelector *v2.NamespacedSelector `json:"authenticationConfigurationNameSelector,omitempty" tf:"-"`
+
 	// availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
 	// Bool. Whether the Kubernetes control plane runs in high-availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
 	EnableHaControlPlane *bool `json:"enableHaControlPlane,omitempty" tf:"enable_ha_control_plane,omitempty"`
@@ -486,6 +499,10 @@ type ShootObservation struct {
 	// List of CIDR blocks permitted to reach the cluster's Kubernetes API server. Optional and Computed: if omitted, the API's current allowlist is read back into state. Applied in place (no replacement).
 	AllowedCidrs []*string `json:"allowedCidrs,omitempty" tf:"allowed_cidrs,omitempty"`
 
+	// (String) Name of a cleura_gardener_authentication_configuration whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+	// Name of a `cleura_gardener_authentication_configuration` whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+	AuthenticationConfigurationName *string `json:"authenticationConfigurationName,omitempty" tf:"authentication_configuration_name,omitempty"`
+
 	// only (Computed). Name of the Gardener CloudProfile the cluster was created against; assigned by the API and written back to state.
 	// Read-only (Computed). Name of the Gardener CloudProfile the cluster was created against; assigned by the API and written back to state.
 	CloudProfileName *string `json:"cloudProfileName,omitempty" tf:"cloud_profile_name,omitempty"`
@@ -524,6 +541,20 @@ type ShootParameters struct {
 	// List of CIDR blocks permitted to reach the cluster's Kubernetes API server. Optional and Computed: if omitted, the API's current allowlist is read back into state. Applied in place (no replacement).
 	// +kubebuilder:validation:Optional
 	AllowedCidrs []*string `json:"allowedCidrs,omitempty" tf:"allowed_cidrs,omitempty"`
+
+	// (String) Name of a cleura_gardener_authentication_configuration whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+	// Name of a `cleura_gardener_authentication_configuration` whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
+	// +crossplane:generate:reference:type=github.com/cleura/crossplane-provider-cleura/apis/namespaced/gardener/v1alpha1.AuthenticationConfiguration
+	// +kubebuilder:validation:Optional
+	AuthenticationConfigurationName *string `json:"authenticationConfigurationName,omitempty" tf:"authentication_configuration_name,omitempty"`
+
+	// Reference to a AuthenticationConfiguration in gardener to populate authenticationConfigurationName.
+	// +kubebuilder:validation:Optional
+	AuthenticationConfigurationNameRef *v2.NamespacedReference `json:"authenticationConfigurationNameRef,omitempty" tf:"-"`
+
+	// Selector for a AuthenticationConfiguration in gardener to populate authenticationConfigurationName.
+	// +kubebuilder:validation:Optional
+	AuthenticationConfigurationNameSelector *v2.NamespacedSelector `json:"authenticationConfigurationNameSelector,omitempty" tf:"-"`
 
 	// availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
 	// Bool. Whether the Kubernetes control plane runs in high-availability mode. Optional and Computed (the API sets it when omitted). Enabling it is applied in place; disabling it (true → false) forces the cluster to be recreated.
@@ -714,7 +745,7 @@ type WorkersInitParameters struct {
 	// Int64, Optional and Computed. Minimum node count (cluster-autoscaler lower bound). On update the current value is pinned from state when omitted.
 	Minimum *float64 `json:"minimum,omitempty" tf:"minimum,omitempty"`
 
-	// (String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID. Changing it forces the cluster to be recreated.
+	// (String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID, alone or as <project_id>/<name>. Changing it forces the cluster to be recreated.
 	// Worker-group name (letters, digits, underscores, hyphens). Optional and Computed (assigned by the API if omitted). Serves as the group's identity: renaming it deletes the old group and creates a new one (node churn for that group), rather than replacing the whole cluster.
 	Name *string `json:"name,omitempty" tf:"name,omitempty"`
 
@@ -757,7 +788,7 @@ type WorkersObservation struct {
 	// Int64, Optional and Computed. Minimum node count (cluster-autoscaler lower bound). On update the current value is pinned from state when omitted.
 	Minimum *float64 `json:"minimum,omitempty" tf:"minimum,omitempty"`
 
-	// (String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID. Changing it forces the cluster to be recreated.
+	// (String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID, alone or as <project_id>/<name>. Changing it forces the cluster to be recreated.
 	// Worker-group name (letters, digits, underscores, hyphens). Optional and Computed (assigned by the API if omitted). Serves as the group's identity: renaming it deletes the old group and creates a new one (node churn for that group), rather than replacing the whole cluster.
 	Name *string `json:"name,omitempty" tf:"name,omitempty"`
 
@@ -802,7 +833,7 @@ type WorkersParameters struct {
 	// +kubebuilder:validation:Optional
 	Minimum *float64 `json:"minimum,omitempty" tf:"minimum,omitempty"`
 
-	// (String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID. Changing it forces the cluster to be recreated.
+	// (String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID, alone or as <project_id>/<name>. Changing it forces the cluster to be recreated.
 	// Worker-group name (letters, digits, underscores, hyphens). Optional and Computed (assigned by the API if omitted). Serves as the group's identity: renaming it deletes the old group and creates a new one (node churn for that group), rather than replacing the whole cluster.
 	// +kubebuilder:validation:Optional
 	Name *string `json:"name,omitempty" tf:"name,omitempty"`

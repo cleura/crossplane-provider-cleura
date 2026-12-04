@@ -1,5 +1,109 @@
 name: cleura/cleura
 resources:
+    cleura_gardener_authentication_configuration:
+        subCategory: Gardener
+        description: OIDC issuers that Gardener clusters accept sign-ins from.
+        name: cleura_gardener_authentication_configuration
+        title: cleura_gardener_authentication_configuration Resource - cleura
+        examples:
+            - name: sso
+              manifest: |-
+                {
+                  "issuers": {
+                    "keycloak": {
+                      "audiences": [
+                        "kube-api"
+                      ],
+                      "claim_mappings": {
+                        "groups": {
+                          "claim": "groups"
+                        },
+                        "username": {
+                          "claim": "preferred_username"
+                        }
+                      },
+                      "url": "https://keycloak.example.com/realms/platform",
+                      "user_validation_rules": [
+                        {
+                          "expression": "!user.username.startsWith(\"system:\")",
+                          "message": "username cannot use the reserved system: prefix"
+                        }
+                      ]
+                    }
+                  },
+                  "lifecycle": [
+                    {
+                      "create_before_destroy": true
+                    }
+                  ],
+                  "name": "corp-sso",
+                  "reconcile_on_update": true
+                }
+              dependencies:
+                cleura_gardener_shoot.example: |-
+                    {
+                      "authentication_configuration_name": "${cleura_gardener_authentication_configuration.sso.name}",
+                      "kubernetes_version": "1.35.9",
+                      "name": "example-cluster",
+                      "shoot_provider": {
+                        "infrastructure_config": {
+                          "floating_pool_name": "ext-net"
+                        },
+                        "load_balancer_provider": "amphora",
+                        "workers": [
+                          {
+                            "machine": {
+                              "image_name": "gardenlinux",
+                              "image_version": "1877.24.0",
+                              "type": "b.2c4gb"
+                            },
+                            "name": "wg1",
+                            "volume_size": "50Gi"
+                          }
+                        ]
+                      }
+                    }
+        argumentDocs:
+            audience_match_policy: '(String) How audiences is matched against a token''s aud claim. Only MatchAny (the default) is supported: the claim must contain at least one of the audiences.'
+            audiences: (List of String) Accepted audiences, usually the OIDC client IDs. A token is accepted if its aud claim contains at least one of them.
+            certificate_authority: |-
+                takes the issuer's CA as PEM; the provider encodes it.
+                It is not needed for certificates from a public CA.
+            claim: (String) Claim to use, e.g. email or preferred_username.
+            claim_mappings: (Attributes) How token claims become the Kubernetes user. (see below for nested schema)
+            claim_rules: (Attributes List) Claims that must have a given value. (see below for nested schema)
+            claim_validation_rules: (Attributes) Rules a token's claims must satisfy. (see below for nested schema)
+            expression: (String) CEL expression that yields the groups.
+            expression_rules: (Attributes List) CEL expressions over the claims that must evaluate to true. (see below for nested schema)
+            extra: (Attributes List) Extra attributes added to the user. (see below for nested schema)
+            groups: '(Attributes) Where the user''s groups come from: exactly one of claim or expression. (see below for nested schema)'
+            id: '(String) Identifier of the configuration: its name. Also the import ID.'
+            issuers: |-
+                is keyed by an alias of your choice (3–32 characters, lowercase letters, digits and -, starting and ending with a letter or digit).
+                Each issuer's url must be https, without a username, password, query or fragment, and unique within the configuration; several audiences for one issuer go in its audiences list.
+            key: (String) Attribute key, a lowercase domain-prefixed path such as example.com/team.
+            lifecycle { create_before_destroy = true }: |-
+                , so Terraform updates the clusters before deleting the configuration.
+                Where lifecycle isn't available, such as under Crossplane, move the clusters in one apply and delete the old configuration in the next.
+            message: (String) Message returned when the expression is false.
+            name: '(String) Name of the configuration: up to 32 lowercase letters, digits and hyphens, starting and ending with a letter or digit. Changing it creates a new configuration.'
+            prefix: (String) Prefix added to the user name, set by Cleura (oidc:<alias>:).
+            reconcile_on_update: (Boolean) Whether a change to the configuration is applied to the clusters that use it right away. When true, each cluster using it, including clusters managed outside this Terraform configuration, is reconciled after an update; the change is live in a few minutes, but Terraform doesn't wait for it. When false (the default), clusters keep the previous version until their next reconcile, at the latest in their maintenance window, and the update warns which clusters those are. Changing only this attribute doesn't contact the clusters.
+            reconcile_on_update = true: |-
+                to reconcile them after each update, which applies the change within a few minutes; Terraform doesn't wait for it.
+                This includes clusters that use the configuration but are managed outside this Terraform configuration.
+                With the default false, the update warns which clusters still have the previous version.
+                Removing authentication_configuration_name from a cluster detaches the configuration from it.
+            required_value: (String) Value the claim must have.
+            uid: (Attributes) The claim that becomes the user's UID. (see below for nested schema)
+            url: (String) Issuer URL. Must use https, contain no username, password, query or fragment, match the iss claim of the tokens exactly, and be unique within the configuration.
+            user_validation_rules: (Attributes List) CEL expressions over the resulting user that must evaluate to true. (see below for nested schema)
+            username: (Attributes) The claim that becomes the user name. (see below for nested schema)
+            value_expression: (String) CEL expression that yields the value.
+        importStatements:
+            - |-
+              # An authentication configuration is imported by its name.
+              terraform import cleura_gardener_authentication_configuration.sso corp-sso
     cleura_gardener_shoot:
         subCategory: Gardener
         description: Manages a Gardener-based managed Kubernetes cluster ("shoot") on Cleura Cloud, including its worker groups, networking (Calico/Cilium), maintenance window, and hibernation schedules.
@@ -92,6 +196,7 @@ resources:
         argumentDocs:
             allowed_cidrs: '(List of String) List of CIDR blocks permitted to reach the cluster''s Kubernetes API server. Optional and Computed: if omitted, the API''s current allowlist is read back into state. Applied in place (no replacement).'
             annotations: '(Attributes List) Optional and Computed list of Kubernetes node annotations (key/value) applied to the group. Managed exclusively by Terraform: omitting the block clears all annotations server-side. Applied in place. (see below for nested schema)'
+            authentication_configuration_name: (String) Name of a cleura_gardener_authentication_configuration whose OIDC issuers the cluster accepts tokens from. Setting, changing or removing it updates the cluster in place.
             auto_update: (Attributes) Optional and Computed. Controls whether Gardener automatically applies patch updates during the maintenance window. (see below for nested schema)
             begin: (String) Required. Window start as HHMMSS+ZZZZ — six-digit 24-hour time plus a four-digit UTC offset, e.g. "020000+0000" (02:00:00 UTC). This format differs from the cron used by hibernation_schedules.
             calico: or cilium) is set only at creation. Switching between them (in either direction) recreates the cluster.
@@ -124,7 +229,7 @@ resources:
             max_unavailable: (Number) Int64, read-only (Computed). Number of nodes allowed to be unavailable during a rolling update; defaults to 0 and is not user-configurable (the API value is read back into state).
             maximum: (Number) Int64, Optional and Computed. Maximum node count (cluster-autoscaler upper bound). On update the current value is pinned from state when omitted.
             minimum: (Number) Int64, Optional and Computed. Minimum node count (cluster-autoscaler lower bound). On update the current value is pinned from state when omitted.
-            name: '(String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID. Changing it forces the cluster to be recreated.'
+            name: '(String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID, alone or as <project_id>/<name>. Changing it forces the cluster to be recreated.'
             network_id: '(String) OpenStack network UUID. Optional and Computed: omit to let Cleura create a network and write its ID back to state (no replacement). Setting an explicit, different UUID forces the cluster to be recreated.'
             networking: (Attributes) Optional and Computed cluster networking configuration (CNI type, Cilium options, and the computed node CIDR). If omitted, the API's networking is read back into state. type is immutable; only cilium_provider_config is editable in place. (see below for nested schema)
             nodes: (String) Read-only (Computed). Node network CIDR assigned by the API and written back to state.
@@ -163,24 +268,15 @@ resources:
                   "shoot_name": "example-cluster"
                 }
         argumentDocs:
-            "0": )
             CLEURA_*: env > the cleura CLI (cleura login)
             cleura_gardener_shoot: |-
                 (or an existing shoot) whose name you pass to
                 shoot_name.
-            expiration_seconds: |-
-                (Required, forces replacement) — requested validity of the
-                minted credential, in seconds. Changing it reissues the credential.
-            expires_at: |-
-                (Read-only) — RFC3339 timestamp at which the credential expires, as
-                granted when it was minted. Drives rotation; not something you set.
+            expiration_seconds: has elapsed.
+            expires_at: (String) RFC3339 timestamp at which the kubeconfig expires, as granted by Cleura when it was minted. Drives rotation together with renew_before_expiry_seconds.
             id: (String) Read-only. Identifier of the cluster the kubeconfig belongs to, in the form <project_id>/<shoot_name>. Matches the id of that cleura_gardener_shoot.
-            kubeconfig: |-
-                (Read-only, sensitive) — the minted admin kubeconfig. Stored in
-                Terraform state; treat state as a secret.
-            last_applied: |-
-                (Read-only, deprecated) — RFC3339 timestamp of when the current
-                kubeconfig was minted. Superseded by expires_at and kept for compatibility.
+            kubeconfig: (String, Sensitive) The generated administrator kubeconfig for the shoot cluster, rendered as YAML. This is the full admin credential and is marked sensitive.
+            last_applied: '(String, Deprecated) Deprecated: use expires_at. RFC3339 timestamp of when the kubeconfig was issued, kept for compatibility.'
             project_id: (String) OpenStack project holding the shoot. Defaults to the provider's project_id. Set it to match the project of the cleura_gardener_shoot this kubeconfig is for, when that is not the provider's — a mismatch cannot be detected in advance and surfaces as a 404 at apply time. Recorded in state; changing it forces a new kubeconfig.
             region: |-
                 is always taken from
@@ -188,19 +284,14 @@ resources:
                 provider's, and must be the project that owns the shoot. Neither is ever read from
                 the CLI. See the provider's Authentication
                 documentation for the full setup.
-            renew_before_expiry_seconds: |-
-                (Optional, default  — how many seconds before
-                expiry a Terraform run should proactively rotate the credential. Must stay below
-                expiration_seconds.
+            renew_before_expiry_seconds: (Number) Seconds before the kubeconfig's expiry at which Terraform proactively rotates it (by replacing the resource on the next plan/apply). Must be less than expiration_seconds. Defaults to 0, meaning the kubeconfig is rotated only after it has fully expired.
             renew_before_expiry_seconds = 0: |-
                 , renew_at equals the expiry
                 moment, so rotation fires only after the credential has already expired. The
                 kubeconfig in state can therefore be stale/expired until the next run rotates it.
                 Set renew_before_expiry_seconds to a value greater than 0 (for example 300
                 for a 3600-second credential) to rotate ahead of expiry.
-            shoot_name: |-
-                (Required, forces replacement) — the shoot to issue the kubeconfig
-                for. Changing it reissues the credential.
+            shoot_name: (String) Name of the Gardener shoot cluster to issue the admin kubeconfig for. Changing it forces replacement, because the kubeconfig is only minted at creation and is not regenerated on update.
         importStatements: []
     cleura_openstack_project:
         subCategory: OpenStack
@@ -303,7 +394,56 @@ resources:
             - |-
               # A user is imported by its OpenStack user ID (32 hex characters). Find it with
               # `cleura openstack user list` or the cleura_openstack_user data source. The
-              # password cannot be read back: with password_wo it is only sent when
-              # password_wo_version changes; with password, the first apply after the import
-              # sends it and stores it in state.
+              # password cannot be read back, so the first apply after the import sends it:
+              # with password, it is stored in state; with password_wo, it is sent because
+              # password_wo_version goes from unset to its value, and later only when that
+              # version changes.
               terraform import cleura_openstack_user.ci 6f1c0e6f2b1d4c0aa1b2c3d4e5f60718
+    cleura_openstack_volume_recovery_service:
+        subCategory: OpenStack
+        description: Switches on Cleura's Recovery service (disaster recovery) for a block volume.
+        name: cleura_openstack_volume_recovery_service
+        title: cleura_openstack_volume_recovery_service Resource - cleura
+        examples:
+            - name: data
+              manifest: |-
+                {
+                  "retention_days": 10,
+                  "volume_id": "${openstack_blockstorage_volume_v3.data.id}"
+                }
+              references:
+                volume_id: openstack_blockstorage_volume_v3.data.id
+              dependencies:
+                openstack_blockstorage_volume_v3.data: |-
+                    {
+                      "name": "data",
+                      "size": 100,
+                      "volume_type": "cbs"
+                    }
+            - name: disks
+              manifest: |-
+                {
+                  "for_each": "${openstack_blockstorage_volume_v3.disks}",
+                  "retention_days": 30,
+                  "volume_id": "${each.value.id}"
+                }
+              references:
+                for_each: openstack_blockstorage_volume_v3.disks
+                volume_id: each.value.id
+        argumentDocs:
+            id: (String) The volume's ID.
+            immutable: defaults to false, so to keep an immutable service immutable, set immutable = true, or import the resource first so the plan shows its current settings.
+            project_id: (String) OpenStack project of the volume. Defaults to the provider's project_id. Changing it forces a new resource.
+            region: (String) Region of the volume. Defaults to the provider's region. Changing it forces a new resource.
+            retention_days: and immutable are changed in place, without switching the service off.
+            started_at: (String) When the Recovery service was switched on (RFC 3339).
+            terraform destroy: |-
+                that also deletes the volume works in one run.
+                With immutable recovery points, Terraform doesn't wait: see below.
+            volume_id: (String) ID of the volume, for example openstack_blockstorage_volume_v3.data.id. Changing it forces a new resource.
+        importStatements:
+            - |-
+              # A Recovery service is imported by its volume's ID. Region and project default
+              # to the provider's; prefix them as <project_id>/<volume_id> or
+              # <region>/<project_id>/<volume_id> to name them explicitly.
+              terraform import cleura_openstack_volume_recovery_service.data 5c9a1f0e-2b3d-4e5f-8a6b-7c8d9e0f1a2b

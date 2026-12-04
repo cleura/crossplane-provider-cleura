@@ -1,0 +1,13 @@
+apiVersion: openstack.cleura.m.crossplane.io/v1alpha1
+kind: VolumeRecoveryService
+metadata:
+  annotations:
+    meta.upbound.io/example-id: openstack/v1alpha1/volumerecoveryservice
+  labels:
+    testing.upbound.io/example-name: data
+  name: data
+  namespace: crossplane-system
+spec:
+  forProvider:
+    retentionDays: 10
+    volumeId: ${openstack_blockstorage_volume_v3.data.id}

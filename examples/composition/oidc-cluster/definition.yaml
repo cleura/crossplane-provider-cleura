@@ -1,0 +1,49 @@
+# A Kubernetes cluster that people sign in to through the company's OIDC
+# issuer. The kubeconfig appears in status.kubeconfig, where a portal such as
+# Backstage can show it.
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: oidcclusters.platform.example.org
+spec:
+  group: platform.example.org
+  names:
+    kind: OIDCCluster
+    plural: oidcclusters
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    served: true
+    referenceable: true
+    schema:
+      openAPIV3Schema:
+        type: object
+        properties:
+          spec:
+            type: object
+            required: [kubernetesVersion, issuerURL, clientID]
+            properties:
+              kubernetesVersion:
+                type: string
+                description: A Kubernetes version Cleura offers in the region.
+              workers:
+                type: object
+                properties:
+                  minimum:
+                    type: integer
+                    default: 1
+                  maximum:
+                    type: integer
+                    default: 3
+              issuerURL:
+                type: string
+                description: The OIDC issuer people sign in through.
+              clientID:
+                type: string
+                description: The issuer's client ID for the cluster, used as the audience.
+          status:
+            type: object
+            properties:
+              kubeconfig:
+                type: string
+                description: Kubeconfig that signs in through the issuer with kubelogin. It holds no credentials.

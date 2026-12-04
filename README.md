@@ -5,11 +5,17 @@ cleura that is built using [Upjet](https://github.com/crossplane/upjet) code
 generation tools and exposes XRM-conformant managed resources for the Cleura
 API.
 
+## Resources
+
+Most kinds are generated from the [Cleura Terraform provider](https://github.com/cleura/terraform-provider-cleura).
+Two kinds are hand-written:
+
+- `ShootKubeconfig` keeps an admin kubeconfig for a Gardener cluster in a Secret; see [docs/shoot-kubeconfig.md](docs/shoot-kubeconfig.md).
+- `ShootOIDCKubeconfig` keeps the kubeconfig that signs people in to a Gardener cluster through an OIDC issuer; see [docs/shoot-oidc-kubeconfig.md](docs/shoot-oidc-kubeconfig.md).
+
 ## Getting Started
 
-This cleura serves as a starting point for generating a new [Crossplane Provider](https://docs.crossplane.io/latest/packages/providers/) using the [`upjet`](https://github.com/crossplane/upjet) tooling. Please follow the guide linked below to generate a new Provider:
-
-https://github.com/crossplane/upjet/blob/main/docs/generating-a-provider.md
+[docs/getting-started.md](docs/getting-started.md) covers installing the provider, the Cleura user it needs, and how to give it credentials.
 
 ## Developing
 

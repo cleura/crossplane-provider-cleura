@@ -1,0 +1,54 @@
+apiVersion: gardener.cleura.m.crossplane.io/v1alpha1
+kind: AuthenticationConfiguration
+metadata:
+  annotations:
+    meta.upbound.io/example-id: gardener/v1alpha1/authenticationconfiguration
+  labels:
+    testing.upbound.io/example-name: sso
+  name: sso
+  namespace: crossplane-system
+spec:
+  forProvider:
+    issuers:
+      keycloak:
+        audiences:
+        - kube-api
+        claim_mappings:
+          groups:
+            claim: groups
+          username:
+            claim: preferred_username
+        url: https://keycloak.example.com/realms/platform
+        user_validation_rules:
+        - expression: '!user.username.startsWith("system:")'
+          message: 'username cannot use the reserved system: prefix'
+    reconcileOnUpdate: true
+
+---
+
+apiVersion: gardener.cleura.m.crossplane.io/v1alpha1
+kind: Shoot
+metadata:
+  annotations:
+    meta.upbound.io/example-id: gardener/v1alpha1/authenticationconfiguration
+  labels:
+    testing.upbound.io/example-name: example
+  name: example
+  namespace: crossplane-system
+spec:
+  forProvider:
+    authenticationConfigurationNameSelector:
+      matchLabels:
+        testing.upbound.io/example-name: sso
+    kubernetesVersion: 1.35.9
+    shootProvider:
+      infrastructureConfig:
+        floatingPoolName: ext-net
+      loadBalancerProvider: amphora
+      workers:
+      - machine:
+          imageName: gardenlinux
+          imageVersion: 1877.24.0
+          type: b.2c4gb
+        name: wg1
+        volumeSize: 50Gi

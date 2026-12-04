@@ -43,10 +43,10 @@ github.com/cenkalti/backoff/v5 v5.0.3 h1:ZN+IMa753KfX5hd8vVaMixjnqRZ3y8CuJKRKj1x
 github.com/cenkalti/backoff/v5 v5.0.3/go.mod h1:rkhZdG3JZukswDf7f0cwqPNk4K0sa+F97BxZthm/crw=
 github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=
 github.com/cespare/xxhash/v2 v2.3.0/go.mod h1:VGX0DQ3Q6kWi7AoAeZDth3/j3BFtOZR5XLFGgcrjCOs=
-github.com/cleura/cleura-client-go v0.3.0 h1:0V/mhTiqtjL/1sI4/F2t6MGdjzXzQ/XmE30Ye/nIB0Q=
-github.com/cleura/cleura-client-go v0.3.0/go.mod h1:Th2F9hlwQr4/wbPRQZxAeEtrsXBlSsKKGsgcgCEHDCc=
-github.com/cleura/terraform-provider-cleura v0.3.3 h1:8bOshk5Uw+flI2D2sw2Z5wwGQMyk9tYX4OLE9pampaQ=
-github.com/cleura/terraform-provider-cleura v0.3.3/go.mod h1:bBE4fzDb+oRlev2MrMoFpfgD4XYQiqwEW2l+iEOZxvE=
+github.com/cleura/cleura-client-go v0.4.0 h1:oHO/GGA+AqhL9lHFEQVB/Lvto/NHk6fBxBNg3hwp+j0=
+github.com/cleura/cleura-client-go v0.4.0/go.mod h1:Th2F9hlwQr4/wbPRQZxAeEtrsXBlSsKKGsgcgCEHDCc=
+github.com/cleura/terraform-provider-cleura v0.4.1 h1:MCZk7IbEZL1B4hAF6BxujQZPEZeZSbjJWX/n4FOfF4w=
+github.com/cleura/terraform-provider-cleura v0.4.1/go.mod h1:q6rTL3hpnvYF3Blg3np7TK/2M+rwF/4AoSZW3N2bLW8=
 github.com/cloudflare/circl v1.6.3 h1:9GPOhQGF9MCYUeXyMYlqTR6a5gTrgR/fBLXvUgtVcg8=
 github.com/cloudflare/circl v1.6.3/go.mod h1:2eXP6Qfat4O/Yhh8BznvKnJ+uzEoTQ6jVKJRn81BiS4=
 github.com/cpuguy83/go-md2man/v2 v2.0.6/go.mod h1:oOW0eioCTA6cOiMLiUPZOpcVxMig6NIQQ7OS05n1F4g=

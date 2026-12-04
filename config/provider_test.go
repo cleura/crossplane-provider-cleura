@@ -10,10 +10,12 @@ import (
 
 func TestProvidersServeResourcesInProcess(t *testing.T) {
 	want := []string{
+		"cleura_gardener_authentication_configuration",
 		"cleura_gardener_shoot",
 		"cleura_openstack_project",
 		"cleura_openstack_role_assignment",
 		"cleura_openstack_user",
+		"cleura_openstack_volume_recovery_service",
 	}
 	for name, get := range map[string]func() *ujconfig.Provider{
 		"cluster":    GetProvider,
