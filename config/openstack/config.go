@@ -54,6 +54,10 @@ func Configure(p *ujconfig.Provider) {
 		// Deleting waits up to 30 minutes for the service to stop, so the
 		// volume can be deleted afterwards.
 		r.UseAsync = true
+		// The scraper takes immutable from a prose bullet in the Terraform
+		// docs' introduction, cut off mid-sentence; the schema description
+		// is used instead.
+		delete(r.MetaResource.ArgumentDocs, "immutable")
 		r.References["project_id"] = ujconfig.Reference{
 			TerraformName: "cleura_openstack_project",
 		}

@@ -745,7 +745,7 @@ type WorkersInitParameters struct {
 	// Int64, Optional and Computed. Minimum node count (cluster-autoscaler lower bound). On update the current value is pinned from state when omitted.
 	Minimum *float64 `json:"minimum,omitempty" tf:"minimum,omitempty"`
 
-	// (String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID. Changing it forces the cluster to be recreated.
+	// (String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID, alone or as <project_id>/<name>. Changing it forces the cluster to be recreated.
 	// Worker-group name (letters, digits, underscores, hyphens). Optional and Computed (assigned by the API if omitted). Serves as the group's identity: renaming it deletes the old group and creates a new one (node churn for that group), rather than replacing the whole cluster.
 	Name *string `json:"name,omitempty" tf:"name,omitempty"`
 
@@ -788,7 +788,7 @@ type WorkersObservation struct {
 	// Int64, Optional and Computed. Minimum node count (cluster-autoscaler lower bound). On update the current value is pinned from state when omitted.
 	Minimum *float64 `json:"minimum,omitempty" tf:"minimum,omitempty"`
 
-	// (String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID. Changing it forces the cluster to be recreated.
+	// (String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID, alone or as <project_id>/<name>. Changing it forces the cluster to be recreated.
 	// Worker-group name (letters, digits, underscores, hyphens). Optional and Computed (assigned by the API if omitted). Serves as the group's identity: renaming it deletes the old group and creates a new one (node churn for that group), rather than replacing the whole cluster.
 	Name *string `json:"name,omitempty" tf:"name,omitempty"`
 
@@ -833,7 +833,7 @@ type WorkersParameters struct {
 	// +kubebuilder:validation:Optional
 	Minimum *float64 `json:"minimum,omitempty" tf:"minimum,omitempty"`
 
-	// (String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID. Changing it forces the cluster to be recreated.
+	// (String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID, alone or as <project_id>/<name>. Changing it forces the cluster to be recreated.
 	// Worker-group name (letters, digits, underscores, hyphens). Optional and Computed (assigned by the API if omitted). Serves as the group's identity: renaming it deletes the old group and creates a new one (node churn for that group), rather than replacing the whole cluster.
 	// +kubebuilder:validation:Optional
 	Name *string `json:"name,omitempty" tf:"name,omitempty"`

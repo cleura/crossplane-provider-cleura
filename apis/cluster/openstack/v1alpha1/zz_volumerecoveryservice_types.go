@@ -15,7 +15,6 @@ import (
 
 type VolumeRecoveryServiceInitParameters struct {
 
-	// (Boolean) Whether recovery points are immutable: kept for their full retention, even after the service is switched off, and the volume can't be deleted until then. Defaults to false. Changed in place.
 	// Whether recovery points are immutable: kept for their full retention, even after the service is switched off, and the volume can't be deleted until then. Defaults to `false`. Changed in place.
 	Immutable *bool `json:"immutable,omitempty" tf:"immutable,omitempty"`
 
@@ -50,7 +49,6 @@ type VolumeRecoveryServiceObservation struct {
 	// (String) The volume's ID.
 	ID *string `json:"id,omitempty" tf:"id,omitempty"`
 
-	// (Boolean) Whether recovery points are immutable: kept for their full retention, even after the service is switched off, and the volume can't be deleted until then. Defaults to false. Changed in place.
 	// Whether recovery points are immutable: kept for their full retention, even after the service is switched off, and the volume can't be deleted until then. Defaults to `false`. Changed in place.
 	Immutable *bool `json:"immutable,omitempty" tf:"immutable,omitempty"`
 
@@ -77,7 +75,6 @@ type VolumeRecoveryServiceObservation struct {
 
 type VolumeRecoveryServiceParameters struct {
 
-	// (Boolean) Whether recovery points are immutable: kept for their full retention, even after the service is switched off, and the volume can't be deleted until then. Defaults to false. Changed in place.
 	// Whether recovery points are immutable: kept for their full retention, even after the service is switched off, and the volume can't be deleted until then. Defaults to `false`. Changed in place.
 	// +kubebuilder:validation:Optional
 	Immutable *bool `json:"immutable,omitempty" tf:"immutable,omitempty"`

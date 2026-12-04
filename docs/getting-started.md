@@ -28,16 +28,25 @@ Allow the egress addresses of the Kubernetes cluster that runs the provider.
 
 Install Crossplane 2.x by following [the Crossplane installation guide](https://docs.crossplane.io/latest/get-started/install/).
 
-No provider package is published yet; the registry it will be published to is still being decided.
-Until then, run the provider from a checkout of this repository, against the cluster your current kubeconfig points at:
+Then install the provider package from the Upbound registry:
+
+```yaml
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: provider-cleura
+spec:
+  package: xpkg.upbound.io/cleura/provider-cleura:v0.0.1
+```
+
+Wait until `kubectl get providers` shows it `HEALTHY`; its CRDs are then installed.
+
+To run a change of your own instead, run the provider from a checkout of this repository, against the cluster your current kubeconfig points at:
 
 ```console
 kubectl apply -f package/crds   # the provider's CRDs
 make run                        # builds the provider and runs it on this machine
 ```
-
-Alternatively, build a package with `make build` and push it to a registry of your own.
-[`examples/install.yaml`](../examples/install.yaml) shows the `Provider` object that installs a package once one is published.
 
 ## 3. Authenticate
 

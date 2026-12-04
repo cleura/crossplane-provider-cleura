@@ -75,9 +75,10 @@ spec:
               forProvider:
                 properties:
                   immutable:
-                    description: |-
-                      (Boolean) Whether recovery points are immutable: kept for their full retention, even after the service is switched off, and the volume can't be deleted until then. Defaults to false. Changed in place.
-                      Whether recovery points are immutable: kept for their full retention, even after the service is switched off, and the volume can't be deleted until then. Defaults to `false`. Changed in place.
+                    description: 'Whether recovery points are immutable: kept for
+                      their full retention, even after the service is switched off,
+                      and the volume can''t be deleted until then. Defaults to `false`.
+                      Changed in place.'
                     type: boolean
                   projectId:
                     description: |-
@@ -188,9 +189,10 @@ spec:
                   autoscaler.
                 properties:
                   immutable:
-                    description: |-
-                      (Boolean) Whether recovery points are immutable: kept for their full retention, even after the service is switched off, and the volume can't be deleted until then. Defaults to false. Changed in place.
-                      Whether recovery points are immutable: kept for their full retention, even after the service is switched off, and the volume can't be deleted until then. Defaults to `false`. Changed in place.
+                    description: 'Whether recovery points are immutable: kept for
+                      their full retention, even after the service is switched off,
+                      and the volume can''t be deleted until then. Defaults to `false`.
+                      Changed in place.'
                     type: boolean
                   projectId:
                     description: |-
@@ -392,9 +394,10 @@ spec:
                     description: (String) The volume's ID.
                     type: string
                   immutable:
-                    description: |-
-                      (Boolean) Whether recovery points are immutable: kept for their full retention, even after the service is switched off, and the volume can't be deleted until then. Defaults to false. Changed in place.
-                      Whether recovery points are immutable: kept for their full retention, even after the service is switched off, and the volume can't be deleted until then. Defaults to `false`. Changed in place.
+                    description: 'Whether recovery points are immutable: kept for
+                      their full retention, even after the service is switched off,
+                      and the volume can''t be deleted until then. Defaults to `false`.
+                      Changed in place.'
                     type: boolean
                   projectId:
                     description: |-

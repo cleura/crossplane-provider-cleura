@@ -79,10 +79,12 @@ resources:
             groups: '(Attributes) Where the user''s groups come from: exactly one of claim or expression. (see below for nested schema)'
             id: '(String) Identifier of the configuration: its name. Also the import ID.'
             issuers: |-
-                is keyed by an alias of your choice (3–32 characters, lowercase letters, digits and -).
-                Each issuer's url must be https and unique within the configuration; several audiences for one issuer go in its audiences list.
+                is keyed by an alias of your choice (3–32 characters, lowercase letters, digits and -, starting and ending with a letter or digit).
+                Each issuer's url must be https, without a username, password, query or fragment, and unique within the configuration; several audiences for one issuer go in its audiences list.
             key: (String) Attribute key, a lowercase domain-prefixed path such as example.com/team.
-            lifecycle { create_before_destroy = true }: ', so Terraform updates the clusters before deleting the configuration.'
+            lifecycle { create_before_destroy = true }: |-
+                , so Terraform updates the clusters before deleting the configuration.
+                Where lifecycle isn't available, such as under Crossplane, move the clusters in one apply and delete the old configuration in the next.
             message: (String) Message returned when the expression is false.
             name: '(String) Name of the configuration: up to 32 lowercase letters, digits and hyphens, starting and ending with a letter or digit. Changing it creates a new configuration.'
             prefix: (String) Prefix added to the user name, set by Cleura (oidc:<alias>:).
@@ -91,7 +93,7 @@ resources:
                 to reconcile them after each update, which applies the change within a few minutes; Terraform doesn't wait for it.
                 This includes clusters that use the configuration but are managed outside this Terraform configuration.
                 With the default false, the update warns which clusters still have the previous version.
-                Removing authentication_configuration_name from a cluster, or destroying the configuration after its clusters have moved elsewhere, detaches it.
+                Removing authentication_configuration_name from a cluster detaches the configuration from it.
             required_value: (String) Value the claim must have.
             uid: (Attributes) The claim that becomes the user's UID. (see below for nested schema)
             url: (String) Issuer URL. Must use https, contain no username, password, query or fragment, match the iss claim of the tokens exactly, and be unique within the configuration.
@@ -227,7 +229,7 @@ resources:
             max_unavailable: (Number) Int64, read-only (Computed). Number of nodes allowed to be unavailable during a rolling update; defaults to 0 and is not user-configurable (the API value is read back into state).
             maximum: (Number) Int64, Optional and Computed. Maximum node count (cluster-autoscaler upper bound). On update the current value is pinned from state when omitted.
             minimum: (Number) Int64, Optional and Computed. Minimum node count (cluster-autoscaler lower bound). On update the current value is pinned from state when omitted.
-            name: '(String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID. Changing it forces the cluster to be recreated.'
+            name: '(String) Required. Cluster (shoot) name: 1–15 characters of letters, digits, and hyphens. Also the import ID, alone or as <project_id>/<name>. Changing it forces the cluster to be recreated.'
             network_id: '(String) OpenStack network UUID. Optional and Computed: omit to let Cleura create a network and write its ID back to state (no replacement). Setting an explicit, different UUID forces the cluster to be recreated.'
             networking: (Attributes) Optional and Computed cluster networking configuration (CNI type, Cilium options, and the computed node CIDR). If omitted, the API's networking is read back into state. type is immutable; only cilium_provider_config is editable in place. (see below for nested schema)
             nodes: (String) Read-only (Computed). Node network CIDR assigned by the API and written back to state.
@@ -266,24 +268,15 @@ resources:
                   "shoot_name": "example-cluster"
                 }
         argumentDocs:
-            "0": )
             CLEURA_*: env > the cleura CLI (cleura login)
             cleura_gardener_shoot: |-
                 (or an existing shoot) whose name you pass to
                 shoot_name.
-            expiration_seconds: |-
-                (Required, forces replacement) — requested validity of the
-                minted credential, in seconds. Changing it reissues the credential.
-            expires_at: |-
-                (Read-only) — RFC3339 timestamp at which the credential expires, as
-                granted when it was minted. Drives rotation; not something you set.
+            expiration_seconds: has elapsed.
+            expires_at: (String) RFC3339 timestamp at which the kubeconfig expires, as granted by Cleura when it was minted. Drives rotation together with renew_before_expiry_seconds.
             id: (String) Read-only. Identifier of the cluster the kubeconfig belongs to, in the form <project_id>/<shoot_name>. Matches the id of that cleura_gardener_shoot.
-            kubeconfig: |-
-                (Read-only, sensitive) — the minted admin kubeconfig. Stored in
-                Terraform state; treat state as a secret.
-            last_applied: |-
-                (Read-only, deprecated) — RFC3339 timestamp of when the current
-                kubeconfig was minted. Superseded by expires_at and kept for compatibility.
+            kubeconfig: (String, Sensitive) The generated administrator kubeconfig for the shoot cluster, rendered as YAML. This is the full admin credential and is marked sensitive.
+            last_applied: '(String, Deprecated) Deprecated: use expires_at. RFC3339 timestamp of when the kubeconfig was issued, kept for compatibility.'
             project_id: (String) OpenStack project holding the shoot. Defaults to the provider's project_id. Set it to match the project of the cleura_gardener_shoot this kubeconfig is for, when that is not the provider's — a mismatch cannot be detected in advance and surfaces as a 404 at apply time. Recorded in state; changing it forces a new kubeconfig.
             region: |-
                 is always taken from
@@ -291,19 +284,14 @@ resources:
                 provider's, and must be the project that owns the shoot. Neither is ever read from
                 the CLI. See the provider's Authentication
                 documentation for the full setup.
-            renew_before_expiry_seconds: |-
-                (Optional, default  — how many seconds before
-                expiry a Terraform run should proactively rotate the credential. Must stay below
-                expiration_seconds.
+            renew_before_expiry_seconds: (Number) Seconds before the kubeconfig's expiry at which Terraform proactively rotates it (by replacing the resource on the next plan/apply). Must be less than expiration_seconds. Defaults to 0, meaning the kubeconfig is rotated only after it has fully expired.
             renew_before_expiry_seconds = 0: |-
                 , renew_at equals the expiry
                 moment, so rotation fires only after the credential has already expired. The
                 kubeconfig in state can therefore be stale/expired until the next run rotates it.
                 Set renew_before_expiry_seconds to a value greater than 0 (for example 300
                 for a 3600-second credential) to rotate ahead of expiry.
-            shoot_name: |-
-                (Required, forces replacement) — the shoot to issue the kubeconfig
-                for. Changing it reissues the credential.
+            shoot_name: (String) Name of the Gardener shoot cluster to issue the admin kubeconfig for. Changing it forces replacement, because the kubeconfig is only minted at creation and is not regenerated on update.
         importStatements: []
     cleura_openstack_project:
         subCategory: OpenStack
@@ -406,9 +394,10 @@ resources:
             - |-
               # A user is imported by its OpenStack user ID (32 hex characters). Find it with
               # `cleura openstack user list` or the cleura_openstack_user data source. The
-              # password cannot be read back: with password_wo it is only sent when
-              # password_wo_version changes; with password, the first apply after the import
-              # sends it and stores it in state.
+              # password cannot be read back, so the first apply after the import sends it:
+              # with password, it is stored in state; with password_wo, it is sent because
+              # password_wo_version goes from unset to its value, and later only when that
+              # version changes.
               terraform import cleura_openstack_user.ci 6f1c0e6f2b1d4c0aa1b2c3d4e5f60718
     cleura_openstack_volume_recovery_service:
         subCategory: OpenStack
@@ -443,7 +432,7 @@ resources:
                 volume_id: each.value.id
         argumentDocs:
             id: (String) The volume's ID.
-            immutable: '(Boolean) Whether recovery points are immutable: kept for their full retention, even after the service is switched off, and the volume can''t be deleted until then. Defaults to false. Changed in place.'
+            immutable: defaults to false, so to keep an immutable service immutable, set immutable = true, or import the resource first so the plan shows its current settings.
             project_id: (String) OpenStack project of the volume. Defaults to the provider's project_id. Changing it forces a new resource.
             region: (String) Region of the volume. Defaults to the provider's region. Changing it forces a new resource.
             retention_days: and immutable are changed in place, without switching the service off.
