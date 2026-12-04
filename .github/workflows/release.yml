@@ -1,11 +1,14 @@
-name: Publish Provider Package
+name: Release
 
-# Builds the provider package for linux/amd64 and linux/arm64 and pushes it to
-# the Upbound registry as xpkg.upbound.io/cleura/provider-cleura:<version>.
+# Releases the provider when a tag that matches "v*" (e.g. v0.1.0) is pushed,
+# as the Terraform provider's release workflow does:
+# - builds the package for linux/amd64 and linux/arm64 and pushes it to the
+#   Upbound registry as xpkg.upbound.io/cleura/provider-cleura:<tag>;
+# - appends the readme, docs and release notes the Marketplace listing shows;
+# - creates the GitHub release, with the tag message as its notes.
 #
-# It runs for a pushed version tag, after the Tag workflow, or by hand for a
-# tag that already exists. Tags created by the Tag workflow do not trigger
-# other workflows, which is why the Tag workflow calls this one.
+# Release with an annotated tag on main:
+#   git tag -a v0.1.0 -m "<release notes>" && git push origin v0.1.0
 #
 # Secrets, from a robot of the cleura organization on Upbound with write
 # access to the provider-cleura repository:
@@ -16,28 +19,12 @@ on:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
-    inputs:
-      version:
-        description: 'Existing tag to publish (e.g. v0.0.1)'
-        required: true
-  workflow_call:
-    inputs:
-      version:
-        description: 'Existing tag to publish'
-        required: true
-        type: string
-    secrets:
-      UPBOUND_ACCESS_ID:
-        required: true
-      UPBOUND_TOKEN:
-        required: true
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: publish-${{ inputs.version || github.ref_name }}
+  group: release-${{ github.ref_name }}
   cancel-in-progress: false
 
 env:
@@ -45,7 +32,7 @@ env:
   UP_VERSION: 'v0.56.0'
   XPKG_REGISTRY: xpkg.upbound.io
   XPKG_REG_ORG: xpkg.upbound.io/cleura
-  VERSION: ${{ inputs.version || github.ref_name }}
+  VERSION: ${{ github.ref_name }}
 
 jobs:
   publish:
@@ -143,10 +130,12 @@ jobs:
           echo "Published \`$XPKG_REG_ORG/provider-cleura:$VERSION\`" >> "$GITHUB_STEP_SUMMARY"
 
       # The Marketplace shows a readme, docs and release notes appended to the
-      # pushed package. They are added after the push, and a failure here
-      # leaves the package published without them.
+      # pushed package.
       - name: Collect the Marketplace docs
         run: |
+          # Checking out a tag can leave it lightweight; fetch the annotated
+          # tag for its message.
+          git fetch -q --force origin "refs/tags/$VERSION:refs/tags/$VERSION"
           ext=_output/extensions
           mkdir -p "$ext/readme" "$ext/docs" "$ext/release-notes"
           cp README.md "$ext/readme/readme.md"
@@ -160,8 +149,20 @@ jobs:
           chmod +x /usr/local/bin/up
           up version --client
 
+      # The release goes ahead without the docs if appending them fails.
       - name: Append the docs to ${{ env.XPKG_REG_ORG }}/provider-cleura:${{ env.VERSION }}
+        continue-on-error: true
         run: |
           up alpha xpkg append --extensions-root=_output/extensions "$XPKG_REG_ORG/provider-cleura:$VERSION"
           docker buildx imagetools inspect "$XPKG_REG_ORG/provider-cleura:$VERSION"
           echo "Appended the readme, docs and release notes" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            git tag -l --format='%(contents)' "$VERSION"
+            printf '\n## Install\n\n```yaml\napiVersion: pkg.crossplane.io/v1\nkind: Provider\nmetadata:\n  name: provider-cleura\nspec:\n  package: %s/provider-cleura:%s\n```\n' "$XPKG_REG_ORG" "$VERSION"
+          } > _output/release-notes.md
+          gh release create "$VERSION" --verify-tag --title "$VERSION" --notes-file _output/release-notes.md
