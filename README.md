@@ -42,6 +42,17 @@ Build binary:
 make build
 ```
 
+## Releasing
+
+1. Add a section for the version to [CHANGELOG.md](CHANGELOG.md), such as `## v0.1.0`, and merge it to `main`.
+2. Tag `main` with the version and push the tag:
+
+   ```console
+   git tag v0.1.0 && git push origin v0.1.0
+   ```
+
+The Release workflow pushes the package to `xpkg.upbound.io/cleura/provider-cleura`, attaches the docs and the changelog section for the Upbound Marketplace, and creates the GitHub release.
+
 ## Report a Bug
 
 For filing bugs, suggesting improvements, or requesting new features, please
