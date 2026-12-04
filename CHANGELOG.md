@@ -2,32 +2,30 @@
 
 ## v0.0.2
 
-This release improves what the Upbound Marketplace shows for the provider.
-The provider itself is unchanged from v0.0.1.
+This release adds documentation and examples to the Upbound Marketplace listing.
+The managed resources and their behavior are unchanged from v0.0.1.
 
 ### Changed
 
-- **The Marketplace's Readme tab is the getting-started guide**: installing, the Cleura user, the credentials Secret, the `ClusterProviderConfig` and `ProviderConfig` kinds, and a first Shoot with its kubeconfig.
-  The guides for `ShootKubeconfig` and `ShootOIDCKubeconfig` are attached too.
-- **Every kind has an example on its Marketplace page.**
-  The package now carries the generated examples as well as the hand-written ones.
-  `AuthenticationConfiguration` has hand-written examples for both scopes, because the generated ones keep Terraform's snake_case field names inside `issuers`.
-- **Links in the docs are full GitHub URLs**, so they work on the Marketplace too.
-- **A release is made by pushing a `v*` tag**, as in the Terraform provider: the package is pushed to `xpkg.upbound.io/cleura/provider-cleura`, and the GitHub release is created with this changelog's section as its notes.
+- **Documentation.** The getting-started guide is the readme of the Marketplace listing.
+  It covers the Cleura user, installation, credentials, provider configurations, session handling, creating clusters in other projects, and deleting resources.
+  The guides for `ShootKubeconfig` and `ShootOIDCKubeconfig` are attached to the listing as well.
+- **Examples.** The package contains an example for every kind, shown on the kind's Marketplace page.
+- **Example credentials.** The example Secret is named `cleura-credentials` instead of `example-creds`.
+- **Releases.** Each release is published to `xpkg.upbound.io/cleura/provider-cleura` and as a GitHub release, with the corresponding section of this changelog as its release notes.
 
 ## v0.0.1
 
-The first release of the Crossplane provider for Cleura, built on the Cleura Terraform provider v0.4.1.
-It is published as `xpkg.upbound.io/cleura/provider-cleura:v0.0.1` for linux/amd64 and linux/arm64, and needs Crossplane 2.
+The first release of the Cleura provider for Crossplane, based on the Cleura Terraform provider v0.4.1.
+The package is published as `xpkg.upbound.io/cleura/provider-cleura:v0.0.1` for linux/amd64 and linux/arm64, and requires Crossplane 2.x.
 
 ### Added
 
-- **Managed resources in both scopes**: namespaced (API groups ending in `.m.crossplane.io`) and cluster-scoped.
+- **Managed resources**, each available as a namespaced and a cluster-scoped resource:
   - Gardener: `Shoot` and `AuthenticationConfiguration`.
   - OpenStack: `Project`, `User`, `RoleAssignment` and `VolumeRecoveryService`.
-- **`ShootKubeconfig`**: an admin kubeconfig for a Gardener cluster in a connection Secret, issued again before it expires.
-- **`ShootOIDCKubeconfig`**: the kubeconfig that signs people in to a cluster through an OIDC issuer, in the resource's status and optionally a Secret, for portals such as Backstage.
-- **Logging in with a username and password.**
-  The provider logs in by itself and again whenever Cleura invalidates its token, which happens after an hour without use.
-  A token can be given instead, for users with two-factor authentication.
-- **`ClusterProviderConfig` and `ProviderConfig`** for namespaced resources, and `ProviderConfig` for cluster-scoped ones.
+- **`ShootKubeconfig`**: an admin kubeconfig for a Gardener cluster, stored in a Secret and renewed before it expires.
+- **`ShootOIDCKubeconfig`**: a kubeconfig that signs users in to a Gardener cluster through an OIDC issuer, stored in the resource status and optionally in a Secret.
+- **Password authentication.** The provider logs in with a username and password, and logs in again when Cleura invalidates its token after one hour without use.
+  An API token can be used instead, for users with two-factor authentication.
+- **Provider configurations**: `ClusterProviderConfig` and `ProviderConfig` for namespaced resources, and `ProviderConfig` for cluster-scoped resources.

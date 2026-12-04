@@ -1,59 +1,33 @@
-# Provider Cleura
+# Cleura provider for Crossplane
 
-`provider-cleura` is a [Crossplane](https://crossplane.io/) provider
-cleura that is built using [Upjet](https://github.com/crossplane/upjet) code
-generation tools and exposes XRM-conformant managed resources for the Cleura
-API.
+`provider-cleura` is a [Crossplane](https://crossplane.io/) provider that manages Cleura resources through the Cleura REST API.
+It is published as `xpkg.upbound.io/cleura/provider-cleura` and requires Crossplane 2.x.
 
 ## Resources
 
-Most kinds are generated from the [Cleura Terraform provider](https://github.com/cleura/terraform-provider-cleura).
-Two kinds are hand-written:
+Every kind is available as a namespaced resource (API groups ending in `.m.crossplane.io`) and as a cluster-scoped resource.
 
-- `ShootKubeconfig` keeps an admin kubeconfig for a Gardener cluster in a Secret; see [docs/shoot-kubeconfig.md](docs/shoot-kubeconfig.md).
-- `ShootOIDCKubeconfig` keeps the kubeconfig that signs people in to a Gardener cluster through an OIDC issuer; see [docs/shoot-oidc-kubeconfig.md](docs/shoot-oidc-kubeconfig.md).
+| Kind | API group | Description |
+| --- | --- | --- |
+| `Shoot` | `gardener` | A Gardener Kubernetes cluster. |
+| `AuthenticationConfiguration` | `gardener` | The OIDC issuers that clusters accept sign-ins from. |
+| `ShootKubeconfig` | `gardener` | An admin kubeconfig for a cluster, stored in a Secret and renewed before it expires. |
+| `ShootOIDCKubeconfig` | `gardener` | A kubeconfig that signs users in to a cluster through an OIDC issuer. |
+| `Project` | `openstack` | An OpenStack project. |
+| `User` | `openstack` | An OpenStack user. |
+| `RoleAssignment` | `openstack` | A role of an OpenStack user in a project. |
+| `VolumeRecoveryService` | `openstack` | The Cleura Recovery service for a block volume. |
 
-## Getting Started
+Most kinds are generated with [Upjet](https://github.com/crossplane/upjet) from the [Cleura Terraform provider](https://github.com/cleura/terraform-provider-cleura).
 
-[docs/getting-started.md](docs/getting-started.md) covers installing the provider, the Cleura user it needs, and how to give it credentials.
+## Documentation
 
-## Developing
+- [Getting started](docs/getting-started.md): installation, credentials, provider configurations and a first cluster.
+- [Shoot kubeconfigs](docs/shoot-kubeconfig.md)
+- [OIDC kubeconfigs](docs/shoot-oidc-kubeconfig.md)
+- [Changelog](CHANGELOG.md)
+- [Development](DEVELOPMENT.md)
 
-Run code-generation pipeline:
-```console
-go run cmd/generator/main.go "$PWD"
-```
+## Reporting issues
 
-Run against a Kubernetes cluster:
-
-```console
-make run
-```
-
-Build, push, and install:
-
-```console
-make all
-```
-
-Build binary:
-
-```console
-make build
-```
-
-## Releasing
-
-1. Add a section for the version to [CHANGELOG.md](CHANGELOG.md), such as `## v0.1.0`, and merge it to `main`.
-2. Tag `main` with the version and push the tag:
-
-   ```console
-   git tag v0.1.0 && git push origin v0.1.0
-   ```
-
-The Release workflow pushes the package to `xpkg.upbound.io/cleura/provider-cleura`, attaches the docs and the changelog section for the Upbound Marketplace, and creates the GitHub release.
-
-## Report a Bug
-
-For filing bugs, suggesting improvements, or requesting new features, please
-open an [issue](https://github.com/cleura/crossplane-provider-cleura/issues).
+Report bugs and request features by opening an [issue](https://github.com/cleura/crossplane-provider-cleura/issues).
