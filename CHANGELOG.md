@@ -8,7 +8,7 @@ The managed resources and their behavior are unchanged from v0.0.1.
 ### Changed
 
 - **Documentation.** The getting-started guide is the readme of the Marketplace listing.
-  It covers the Cleura user, installation, credentials, provider configurations, session handling, creating clusters in other projects, and deleting resources.
+  It covers the Cleura user and the privileges each kind requires, installation, credentials, provider configurations, session handling, creating clusters in other projects, and deleting resources.
   The guides for `ShootKubeconfig` and `ShootOIDCKubeconfig` are attached to the listing as well.
 - **Examples.** The package contains an example for every kind, shown on the kind's Marketplace page.
 - **Example credentials.** The example Secret is named `cleura-credentials` instead of `example-creds`.

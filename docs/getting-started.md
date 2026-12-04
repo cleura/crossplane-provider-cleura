@@ -17,12 +17,18 @@ A dedicated user has privileges and IP restrictions that apply to the provider o
 
 The user requires the following:
 
-- **Privileges:** the **OpenStack: Full** privilege. The provider creates, changes and deletes resources, so read access is not sufficient.
+- **Privileges:** the OpenStack privilege that the managed kinds require, as listed in the following table.
+  The provider creates, changes and deletes resources, so read access is not sufficient.
   Run `cleura user get <username>` to list the privileges of a user.
 - **No two-factor authentication:** the provider logs in without user interaction, so password login is not possible for a user with two-factor authentication (SMS or WebAuthn).
   If two-factor authentication is mandatory in your organization, configure the provider with an API token instead; see [Authenticating with a token](#authenticating-with-a-token).
 - **IP restrictions (recommended):** restrict the user to the egress IP addresses of the Kubernetes cluster that runs the provider.
   The API rejects requests from any other address.
+
+| Kinds | Required OpenStack privilege |
+| --- | --- |
+| `Shoot`, `ShootKubeconfig`, `ShootOIDCKubeconfig`, `AuthenticationConfiguration` | **Full** access to each project that contains managed clusters (project access), or **Full** on the account |
+| `User`, `RoleAssignment` | **Full** on the account |
 
 ## Installation
 
@@ -211,6 +217,7 @@ spec:
 
 Alternatively, `projectIdRef` or `projectIdSelector` refers to a `Project` managed by the provider.
 The Cleura user requires privileges in every project that it manages resources in.
+If the user has no access to the project, the API reports the project as not found, and the resource reports that the external resource does not exist.
 The project of an existing cluster cannot be changed.
 
 A `ShootKubeconfig` or `ShootOIDCKubeconfig` for a cluster in another project must specify the same `projectId` as the cluster.
