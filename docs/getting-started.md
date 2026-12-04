@@ -110,7 +110,7 @@ spec:
 
 A namespaced `ProviderConfig` in the same group serves only resources in its own namespace, which lets each team use its own Cleura user.
 Cluster-scoped resources use `ProviderConfig` in the `cleura.crossplane.io` group.
-All three are in [`examples/namespaced/providerconfig`](../examples/namespaced/providerconfig) and [`examples/cluster/providerconfig`](../examples/cluster/providerconfig).
+Each kind's page in the Upbound Marketplace has an example of it under Examples.
 
 ### How the provider stays logged in
 
@@ -187,7 +187,7 @@ kubectl get managed -n crossplane-system
 
 The shoot goes into the ProviderConfig's `project_id`.
 A resource exists in Cleura once it shows `SYNCED True`, and is usable once it shows `READY True`; a new shoot takes several minutes.
-The ShootKubeconfig waits until the shoot is Ready, then writes the kubeconfig to the Secret `my-cluster-kubeconfig`; see [shoot-kubeconfig.md](shoot-kubeconfig.md) for how it is renewed.
+The ShootKubeconfig waits until the shoot is Ready, then writes the kubeconfig to the Secret `my-cluster-kubeconfig`; the ShootKubeconfig guide explains how it is renewed.
 If `SYNCED` stays `False`, `kubectl describe` shows the API's answer, such as an expired token or a missing privilege.
 
 Deleting a managed resource deletes what it created in Cleura.

@@ -1,7 +1,7 @@
 # Shoot kubeconfigs
 
 A `ShootKubeconfig` issues an admin kubeconfig for a Gardener shoot cluster and keeps a valid one in a Secret.
-Examples are in [`examples/namespaced/gardener/shootkubeconfig.yaml`](../examples/namespaced/gardener/shootkubeconfig.yaml) and [`examples/cluster/gardener/shootkubeconfig.yaml`](../examples/cluster/gardener/shootkubeconfig.yaml).
+Its page in the Upbound Marketplace has examples for both scopes under Examples.
 
 ## Usage
 

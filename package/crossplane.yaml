@@ -5,7 +5,6 @@ metadata:
   annotations:
     friendly-name.meta.crossplane.io: Provider Cleura
     meta.crossplane.io/maintainer: Cleura
-    meta.crossplane.io/source: github.com/cleura/crossplane-provider-cleura
     meta.crossplane.io/license: Apache-2.0
     meta.crossplane.io/description: |
       Crossplane provider for Cleura: Gardener Kubernetes clusters, their
@@ -14,9 +13,7 @@ metadata:
     meta.crossplane.io/readme: |
       Manages Cleura resources through the Cleura REST API. Most kinds are
       generated with Upjet from the Cleura Terraform provider; ShootKubeconfig
-      and ShootOIDCKubeconfig are hand-written. See
-      https://github.com/cleura/crossplane-provider-cleura for the guide to
-      getting started.
+      and ShootOIDCKubeconfig are hand-written.
 spec:
   capabilities:
     - SafeStart
