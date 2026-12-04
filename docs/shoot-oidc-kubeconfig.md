@@ -2,9 +2,9 @@
 
 A `ShootOIDCKubeconfig` fetches the kubeconfig that signs in to a Gardener shoot cluster through an OIDC issuer, and keeps it current in its status and, optionally, in a Secret.
 The kubeconfig holds no credentials: it names the cluster's API server and CA, and runs [kubelogin](https://github.com/int128/kubelogin) (`kubectl oidc-login`), which signs the person in through the issuer.
-That makes it the kubeconfig to hand out to people, for example through a portal such as Backstage; controllers cannot use it, and use a ShootKubeconfig instead.
+That makes it the kubeconfig to hand out to people, for example through a portal such as Backstage; controllers cannot use it, and use a [ShootKubeconfig](shoot-kubeconfig.md) instead.
 
-Its page in the Upbound Marketplace has examples for both scopes under Examples.
+Examples are in [`examples/namespaced/gardener/shootoidckubeconfig.yaml`](../examples/namespaced/gardener/shootoidckubeconfig.yaml) and [`examples/cluster/gardener/shootoidckubeconfig.yaml`](../examples/cluster/gardener/shootoidckubeconfig.yaml).
 
 ## Before you start
 
@@ -53,13 +53,13 @@ Platform teams that put Backstage in front of Crossplane usually offer a composi
 A Composition can compose the `Shoot`, its `AuthenticationConfiguration` and a `ShootOIDCKubeconfig`, and copy `status.atProvider.kubeconfig` into the composite's status, where Backstage's Kubernetes or Crossplane plugins can show it.
 Because the kubeconfig holds no credentials, it can be shown to anyone who may see the cluster, and Backstage needs no access to Secrets.
 
-The example `examples/composition/oidc-cluster` in the provider's repository does this with function-patch-and-transform.
+[`examples/composition/oidc-cluster`](../examples/composition/oidc-cluster) does this with function-patch-and-transform.
 Keep in mind that an `AuthenticationConfiguration` belongs to the whole Cleura account: give each one a name that is unique across namespaces, or share one configuration between clusters.
 
 ## Why this kind is hand-written
 
 In the Terraform provider, the OIDC kubeconfig is the data source `cleura_gardener_shoot_oidc_kubeconfig`, and Upjet generates only resources.
-The kind therefore follows the ShootKubeconfig pattern, but it works around no gap in the Cleura API: the API returns the current kubeconfig on every read.
+The kind therefore follows the [ShootKubeconfig](shoot-kubeconfig.md) pattern, but it works around no gap in the Cleura API: the API returns the current kubeconfig on every read.
 Its field names are those of the data source.
 
 - API types: `apis/{cluster,namespaced}/gardener/v1alpha1/shootoidckubeconfig_*.go`.
